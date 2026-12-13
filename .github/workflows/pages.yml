@@ -6,8 +6,10 @@ on:
       - 'docs/**'
       - 'tools/site-release.cjs'
       - '.github/workflows/pages.yml'
-  release:
-    types: [published, edited, released, deleted, unpublished]
+  # A release runs on a tag. Pages deployments must run on the default branch.
+  workflow_run:
+    workflows: [Check Windows release]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -19,6 +21,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6

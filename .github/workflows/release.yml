@@ -1,0 +1,26 @@
+name: Check Windows release
+on:
+  release:
+    types: [published, edited, deleted, unpublished]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the latest stable Windows download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          release=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest")
+          tag=$(jq -r .tag_name <<< "$release")
+          filename="Voyager-Space-Setup-${tag#v}-x64.exe"
+          if jq -e --arg name "$filename" 'any(.assets[]; .name == $name and .state == "uploaded" and .size > 0)' <<< "$release" >/dev/null; then
+            echo "Windows installer available for the download page." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::No matching installer. The site will link to the release page."
+          fi
