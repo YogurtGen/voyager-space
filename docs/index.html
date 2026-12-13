@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Voyager Space — Download for Windows</title>
+    <meta
+      name="description"
+      content="Play music, watch videos and browse photos offline in Voyager Space. Download the local media player for Windows x64."
+    />
+    <meta name="theme-color" content="#040c1b" />
+    <meta property="og:title" content="Voyager Space for Windows" />
+    <meta
+      property="og:description"
+      content="A local player for your music, videos and photos."
+    />
+    <meta
+      property="og:image"
+      content="https://yogurtgen.github.io/voyager-space/images/discs.jpg"
+    />
+    <link rel="icon" href="site/voyager.svg" />
+    <link
+      rel="preload"
+      href="site/space-grotesk.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="site/style.css" />
+    <script defer src="site/player.js"></script>
+    <noscript
+      ><style>
+        .features {
+          display: none;
+        }
+        .showcase {
+          display: block;
+        }
+        .shots a[hidden] {
+          display: block !important;
+          margin-top: 24px;
+        }
+      </style></noscript
+    >
+  </head>
+  <body id="top">
+    <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <symbol id="heart" viewBox="0 0 24 24">
+          <path
+            d="M20.8 4.6a5.6 5.6 0 0 0-7.9 0l-.9.9-.9-.9a5.6 5.6 0 0 0-7.9 7.9l8.8 8.7 8.8-8.7a5.6 5.6 0 0 0 0-7.9Z"
+          />
+        </symbol>
+        <symbol id="out" viewBox="0 0 24 24">
+          <path d="M5 19 19 5M6 5h13v13" />
+        </symbol>
+        <symbol id="windows" viewBox="0 0 24 24">
+          <path
+            fill="currentColor"
+            stroke="none"
+            d="M1 1h10v10H1zm12 0h10v10H13zM1 13h10v10H1zm12 0h10v10H13z"
+          />
+        </symbol>
+        <symbol id="skip" viewBox="0 0 24 24">
+          <path
+            fill="currentColor"
+            stroke="none"
+            d="M4 5.5q0-2 2-1l9 6q2 1.5 0 3l-9 6q-2 1-2-1zM18 5a1.3 1.3 0 0 1 2.6 0v14a1.3 1.3 0 0 1-2.6 0z"
+          />
+        </symbol>
+        <symbol id="play" viewBox="0 0 24 24">
+          <path
+            fill="currentColor"
+            stroke="none"
+            d="M6 4.7Q6 2 8.5 3.5l12 7q2 1.5 0 3l-12 7Q6 22 6 19.3z"
+          />
+        </symbol>
+        <symbol id="pause" viewBox="0 0 24 24">
+          <path stroke-width="5" d="M7.5 5.5v13m9-13v13" />
+        </symbol>
+        <symbol id="globe" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10" />
+          <ellipse cx="12" cy="12" rx="4" ry="10" />
+          <path d="M2 12h20" />
+        </symbol>
+        <symbol id="spark" viewBox="0 0 32 32">
+          <path
+            fill="currentColor"
+            stroke="none"
+            d="M16 0Q18 14 32 16Q18 18 16 32Q14 18 0 16Q14 14 16 0"
+          />
+        </symbol>
+      </defs>
+    </svg>
+    <header class="wrap">
+      <a class="brand" href="#top"
+        ><img src="site/voyager.svg" width="42" height="42" alt="" />Voyager
+        Space</a
+      >
+      <nav>
+        <a href="#features" data-id="Fitur">Features</a>
+        <a href="#faq">FAQ</a>
+        <a
+          href="https://github.com/YogurtGen/voyager-space"
+          target="_blank"
+          rel="noopener"
+          >GitHub <svg class="icon" aria-hidden="true"><use href="#out" /></svg
+        ></a>
+      </nav>
+      <div class="right">
+        <button id="lang" aria-label="Bahasa Indonesia" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#globe" /></svg>
+          <span>EN</span></button
+        ><a
+          class="support"
+          href="https://yapp.ink/fensulix"
+          target="_blank"
+          rel="noopener noreferrer"
+          ><svg class="icon" aria-hidden="true"><use href="#heart" /></svg
+          ><span data-id="Dukung saya di Yapp">Support me on Yapp</span
+          ><svg class="icon" aria-hidden="true"><use href="#out" /></svg
+        ></a>
+      </div>
+    </header>
+    <main>
+      <section class="hero wrap">
+        <div class="intro">
+          <h1>
+            <span><b>Voyager</b></span>
+            <span
+              ><b
+                >Space<svg class="icon" aria-hidden="true">
+                  <use href="#spark" /></svg></b
+            ></span>
+          </h1>
+          <p
+            data-id="Putar musik, tonton video, dan jelajahi koleksi fotomu dalam satu aplikasi. Bisa dipakai tanpa internet."
+          >
+            Play music, watch videos, and browse your photos in one place. All
+            from your local files, even offline.
+          </p>
+          <a
+            class="download"
+            href="https://github.com/YogurtGen/voyager-space/releases/download/v0.1.0/Voyager-Space-Setup-0.1.0-x64.exe"
+            ><svg class="icon" aria-hidden="true"><use href="#windows" /></svg
+            ><span data-id="Unduh untuk Windows">Download for Windows</span></a
+          >
+          <div class="meta">
+            <a
+              href="https://github.com/YogurtGen/voyager-space/releases/tag/v0.1.0"
+              >v0.1.0
+              <svg class="icon" aria-hidden="true"><use href="#out" /></svg
+            ></a>
+            · Windows x64 · 223 MB
+          </div>
+        </div>
+        <div class="turntable">
+          <div class="sky">
+            <svg class="orbit" viewBox="0 0 900 660" aria-hidden="true">
+              <g transform="rotate(-23 450 330)" fill="none" stroke="#92caff">
+                <ellipse
+                  cx="450"
+                  cy="330"
+                  rx="460"
+                  ry="159"
+                  stroke-opacity=".25"
+                />
+                <ellipse
+                  cx="450"
+                  cy="330"
+                  rx="419"
+                  ry="137"
+                  stroke-opacity=".52"
+                />
+                <ellipse
+                  cx="450"
+                  cy="330"
+                  rx="388"
+                  ry="123"
+                  stroke-opacity=".2"
+                />
+                <circle cx="200" cy="220" r="4" fill="#c4efff" />
+                <circle cx="808" cy="230" r="5" fill="#ffe4a2" stroke="none" />
+              </g>
+            </svg>
+            <div class="disc" aria-hidden="true">
+              <img id="art" fetchpriority="high" src="site/cover1.jpg" alt="" />
+              <div class="label">
+                <svg viewBox="0 0 500 500" fill="white">
+                  <path id="rim" fill="none" d="M24 250a226 226 0 0 0 452 0" />
+                  <text id="credits">
+                    <textPath
+                      href="#rim"
+                      startOffset="50%"
+                      text-anchor="middle"
+                    >
+                      NORA NORTH • STILL AIR
+                    </textPath>
+                  </text>
+                  <text x="250" y="115" id="song" text-anchor="middle">
+                    BLUE HOUR
+                  </text>
+                  <text x="250" y="394" text-anchor="middle" class="wordmark">
+                    voyager
+                  </text>
+                </svg>
+              </div>
+              <div class="hub"></div>
+            </div>
+            <svg class="orbit front" viewBox="0 0 900 660" aria-hidden="true">
+              <g transform="rotate(-23 450 330)" fill="none" stroke="#b8e2ff">
+                <path d="M31 330a419 137 0 0 0 838 0" stroke-opacity=".72" />
+                <path d="M-10 330a460 159 0 0 0 920 0" stroke-opacity=".32" />
+                <path d="M62 330a388 123 0 0 0 776 0" stroke-opacity=".26" />
+                <circle
+                  cx="155"
+                  cy="427.3"
+                  r="6.5"
+                  fill="#ffe2a0"
+                  stroke="none"
+                  class="sun"
+                />
+                <circle cx="800" cy="404.9" r="3" fill="white" />
+              </g>
+            </svg>
+            <div class="gleam one">
+              <svg class="icon" aria-hidden="true"><use href="#spark" /></svg>
+            </div>
+            <div class="gleam two">
+              <svg class="icon" aria-hidden="true"><use href="#spark" /></svg>
+            </div>
+          </div>
+          <div class="player" hidden>
+            <button id="prev" aria-label="Previous track">
+              <svg class="icon" aria-hidden="true"><use href="#skip" /></svg>
+            </button>
+            <button id="toggle" aria-label="Play preview">
+              <svg class="icon" aria-hidden="true"><use href="#play" /></svg>
+            </button>
+            <button id="next" aria-label="Next track">
+              <svg class="icon" aria-hidden="true"><use href="#skip" /></svg>
+            </button>
+            <div aria-live="polite" class="track">
+              <strong>Blue Hour</strong><span>Nora North</span>
+            </div>
+            <audio preload="none" src="site/1.ogg"></audio>
+          </div>
+        </div>
+      </section>
+      <section id="features" class="wrap explore">
+        <h2 data-id="Jelajahi Voyager">Inside Voyager</h2>
+        <div class="showcase">
+          <div class="features">
+            <button data-slide="catalogue" aria-pressed="true">
+              <strong data-id="Koleksi musik">Music library</strong
+              ><span
+                data-id="Telusuri artis, album, atau genre. Atur urutan lagu dan ganti sampul playlist sesukamu."
+                >Browse by artist, album or genre. Rearrange your playlists and
+                pick your own cover art.</span
+              >
+            </button>
+            <button data-slide="lyrics" aria-pressed="false">
+              <strong data-id="Lirik sinkron">Synced lyrics</strong
+              ><span
+                data-id="Ikuti lirik seiring lagu diputar. Klik satu baris untuk kembali ke bait favoritmu."
+                >Follow each line as it plays. Click a lyric to jump back to
+                your favorite verse.</span
+              >
+            </button>
+            <button data-slide="studio" aria-pressed="false">
+              <strong data-id="Studio audio">Audio studio</strong
+              ><span
+                data-id="Atur 12 band equalizer atau gerakkan beberapa lagu di sekitarmu dalam ruang 3D."
+                >Tune the 12-band equalizer or move different tracks around you
+                in 3D.</span
+              >
+            </button>
+            <button data-slide="space" aria-pressed="false">
+              <strong data-id="Mode Space">Space mode</strong
+              ><span
+                data-id="Putar bola berisi musik, foto, dan video. Pilih kartu di depan atau putar lagi."
+                >Spin a sphere of music, photos and videos. Choose the card in
+                front or spin again.</span
+              >
+            </button>
+            <button data-slide="videos" aria-pressed="false">
+              <strong data-id="Video">Videos</strong
+              ><span
+                data-id="Ulangi adegan, perlambat pemutaran, atau geser untuk melihat sekeliling di video 360°."
+                >Loop a scene, slow it down, or drag to look around a 360°
+                video.</span
+              >
+            </button>
+            <button data-slide="photos" aria-pressed="false">
+              <strong data-id="Foto">Photos</strong
+              ><span
+                data-id="Potong foto, perjelas kontras hasil pindai, lalu gabungkan menjadi satu PDF."
+                >Crop photos, sharpen the contrast on scanned pages and save
+                them together as a PDF.</span
+              >
+            </button>
+          </div>
+          <div class="shots">
+            <a href="images/catalogue.jpg" target="_blank" rel="noopener"
+              ><img
+                width="1320"
+                height="805"
+                loading="lazy"
+                src="images/catalogue.jpg"
+                alt="Music library"
+                data-alt="Koleksi musik"
+            /></a>
+            <a href="images/lyrics.jpg" target="_blank" rel="noopener" hidden
+              ><img
+                width="1320"
+                height="805"
+                loading="lazy"
+                src="images/lyrics.jpg"
+                alt="Synced lyrics"
+                data-alt="Lirik sinkron"
+            /></a>
+            <a href="images/studio.jpg" target="_blank" rel="noopener" hidden
+              ><img
+                width="1320"
+                height="805"
+                loading="lazy"
+                src="images/studio.jpg"
+                alt="Audio studio"
+                data-alt="Studio audio"
+            /></a>
+            <a href="images/space.jpg" target="_blank" rel="noopener" hidden
+              ><img
+                width="1320"
+                height="805"
+                loading="lazy"
+                src="images/space.jpg"
+                alt="Space mode"
+                data-alt="Mode Space"
+            /></a>
+            <a href="images/videos.jpg" target="_blank" rel="noopener" hidden
+              ><img
+                width="1320"
+                height="805"
+                loading="lazy"
+                src="images/videos.jpg"
+                alt="Videos"
+                data-alt="Video"
+            /></a>
+            <a href="images/photos.jpg" target="_blank" rel="noopener" hidden
+              ><img
+                width="1320"
+                height="805"
+                loading="lazy"
+                src="images/photos.jpg"
+                alt="Photos"
+                data-alt="Foto"
+            /></a>
+          </div>
+        </div>
+      </section>
+      <section class="wrap questions" id="faq">
+        <div>
+          <h2>FAQ</h2>
+          <a
+            class="guide"
+            href="https://github.com/YogurtGen/voyager-space#first-launch"
+            data-id="Panduan pengguna ↗"
+            >User guide ↗</a
+          >
+        </div>
+        <div>
+          <details>
+            <summary data-id="Bagaimana cara memasang Voyager Space?">
+              How do I install Voyager Space?
+            </summary>
+            <p
+              data-id="Unduh installer Windows x64, buka, lalu pilih folder kosong lewat Browse. Klik Install dan buka Voyager Space dari menu Start."
+            >
+              Download the Windows x64 installer, open it and choose an empty
+              folder with Browse. Click Install, then open Voyager Space from
+              the Start menu.
+            </p>
+          </details>
+          <details>
+            <summary data-id="Kenapa Windows bisa menampilkan peringatan?">
+              Why might Windows show a warning?
+            </summary>
+            <p
+              data-id="Versi 0.1.0 belum ditandatangani secara digital sehingga Windows bisa menampilkan peringatan SmartScreen. Pastikan file berasal dari rilis GitHub proyek ini dan cocokkan SHA-256 dengan yang tercantum di sana."
+            >
+              Version 0.1.0 is unsigned, so Windows may show a SmartScreen
+              warning. Check that your download came from this project’s GitHub
+              release and compare its SHA-256 with the published checksum.
+            </p>
+            <a
+              href="https://github.com/YogurtGen/voyager-space/releases/tag/v0.1.0"
+              data-id="Periksa SHA-256 ↗"
+              >Check SHA-256 ↗</a
+            >
+          </details>
+          <details>
+            <summary data-id="Bisa dipakai tanpa internet?">
+              Can I use it offline?
+            </summary>
+            <p
+              data-id="Bisa. Media lokal dan lirik tersimpan dapat diputar tanpa internet atau akun. Impor tautan, pencarian sampul, dan pencarian lirik daring memerlukan internet."
+            >
+              Yes. Local media and saved lyrics work offline without an account.
+              Link imports, artwork searches and online lyric lookups need an
+              internet connection.
+            </p>
+          </details>
+          <details>
+            <summary data-id="Di mana aku menyimpan file?">
+              Where do I put my files?
+            </summary>
+            <p
+              data-id="Pilih Tambah folder untuk memakai koleksimu, atau simpan file di folder Music, Video, atau Photo dalam Documents → Voyager Space. Aplikasi mendeteksi perubahan secara otomatis. Installer tidak menyertakan media contoh."
+            >
+              Choose Add folder to use your existing collection, or place files
+              in the Music, Video or Photo folders under Documents → Voyager
+              Space. The app watches these folders for changes. The installer
+              includes no sample media.
+            </p>
+          </details>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap">
+        <div>
+          <h2 data-id="Suka Voyager Space?">Enjoying Voyager Space?</h2>
+          <div class="links">
+            <a
+              class="support"
+              href="https://yapp.ink/fensulix"
+              target="_blank"
+              rel="noopener noreferrer"
+              ><svg class="icon" aria-hidden="true"><use href="#heart" /></svg
+              ><span data-id="Dukung saya di Yapp">Support me on Yapp</span
+              ><svg class="icon" aria-hidden="true"><use href="#out" /></svg></a
+            ><a
+              href="https://github.com/YogurtGen/voyager-space"
+              target="_blank"
+              rel="noopener"
+              >GitHub
+              <svg class="icon" aria-hidden="true"><use href="#out" /></svg
+            ></a>
+          </div>
+        </div>
+        <a
+          class="download"
+          href="https://github.com/YogurtGen/voyager-space/releases/download/v0.1.0/Voyager-Space-Setup-0.1.0-x64.exe"
+          ><svg class="icon" aria-hidden="true"><use href="#windows" /></svg
+          ><span data-id="Unduh untuk Windows">Download for Windows</span></a
+        >
+      </div>
+    </footer>
+  </body>
+</html>

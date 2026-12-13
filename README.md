@@ -2,9 +2,11 @@
 <h1 align="center">Voyager Space</h1>
 <p align="center">A local media player for Windows. Browse your records, follow the lyrics and explore your videos and photos in one library.</p>
 <p align="center">
+  <a href="https://yogurtgen.github.io/voyager-space/">Website</a> ·
   <a href="https://github.com/YogurtGen/voyager-space/releases/download/v0.1.0/Voyager-Space-Setup-0.1.0-x64.exe"><strong>Download for Windows x64</strong></a> ·
   <a href="https://github.com/YogurtGen/voyager-space/releases/tag/v0.1.0">Release notes</a> ·
-  <a href="docs/PANDUAN.md">Panduan Bahasa Indonesia</a>
+  <a href="docs/PANDUAN.md">Panduan Bahasa Indonesia</a> ·
+  <a href="https://yapp.ink/fensulix">Support me on Yapp</a>
 </p>
 
 ![Voyager Space showing a blue record in the Songs carousel](docs/images/discs.jpg)

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="disc" x1=".16" y1=".02" x2=".78" y2="1">
+      <stop stop-color="#55caff"/>
+      <stop offset=".32" stop-color="#287afa"/>
+      <stop offset=".73" stop-color="#1546bd"/>
+      <stop offset="1" stop-color="#0a2375"/>
+    </linearGradient>
+    <linearGradient id="rim" x1=".3" y1="0" x2=".7" y2="1">
+      <stop stop-color="#a0e9ff"/>
+      <stop offset=".58" stop-color="#498eff"/>
+      <stop offset="1" stop-color="#275ce0"/>
+    </linearGradient>
+  </defs>
+  <circle cx="128" cy="128" r="118" fill="url(#disc)" stroke="url(#rim)" stroke-width="3"/>
+  <g fill="none" stroke="#b5e6ff" stroke-width="3" stroke-linecap="round" opacity=".32">
+    <path d="M37 177a103 103 0 0 1 59-147M224 92a103 103 0 0 1-60 132"/>
+    <path d="M42 163a93 93 0 0 1 18-99M218 151a93 93 0 0 1-66 67"/>
+  </g>
+  <path fill="#fff" d="M97 92q0-10 10-12l73-16q12-3 12 9v80c0 16-14 27-31 27-13 0-21-7-21-18 0-14 15-24 35-24V94l-61 13v63c0 16-15 27-32 27-12 0-21-7-21-18 0-14 15-24 36-24Z"/>
+  <path fill="#ffda7a" d="M73 59C76 76 79 79 94 82 79 85 76 88 73 105 70 88 67 85 52 82 67 79 70 76 73 59Z"/>
+</svg>
