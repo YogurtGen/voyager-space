@@ -817,7 +817,7 @@ export function Catalogue({
                   { disabled: !rows.length },
                 )}
                 {icon(Shuffle, t('Shuffle', 'Acak'), () => shuffle(!random), {
-                  className: 'catIcon shuffleToggle',
+                  className: 'catIcon playbackMode',
                   'aria-pressed': !!random,
                 })}
                 {playlist && (

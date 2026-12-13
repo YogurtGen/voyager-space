@@ -3,8 +3,8 @@
 <p align="center">A local media player for Windows. Browse your records, follow the lyrics and explore your videos and photos in one library.</p>
 <p align="center">
   <a href="https://yogurtgen.github.io/voyager-space/">Website</a> ·
-  <a href="https://github.com/YogurtGen/voyager-space/releases/download/v0.1.0/Voyager-Space-Setup-0.1.0-x64.exe"><strong>Download for Windows x64</strong></a> ·
-  <a href="https://github.com/YogurtGen/voyager-space/releases/tag/v0.1.0">Release notes</a> ·
+  <a href="https://github.com/YogurtGen/voyager-space/releases/latest"><strong>Download for Windows x64</strong></a> ·
+  <a href="https://github.com/YogurtGen/voyager-space/releases">Release history</a> ·
   <a href="docs/PANDUAN.md">Panduan Bahasa Indonesia</a> ·
   <a href="https://yapp.ink/fensulix">Support me on Yapp</a>
 </p>
@@ -13,7 +13,7 @@
 
 ## First launch
 
-1. Run **Voyager-Space-Setup-0.1.0-x64.exe**. Use **Browse** to select an empty folder you can write to, then click **Install**. The installer is unsigned. You can check its SHA-256 against the release notes.
+1. Open the [latest release](https://github.com/YogurtGen/voyager-space/releases/latest) and run the Windows x64 Setup executable. If an earlier version is installed, close Voyager and uninstall it first. Your media and local profile stay in place. Use **Browse** to select an empty folder you can write to, then click **Install**. The installer is unsigned. You can check its SHA-256 against the release notes.
 2. Open **Voyager Space** from the Start menu. Choose **Music**, **Videos** or **Photos**, then **Add folder**. The media shown in these screenshots is for demonstration and is excluded from Setup.
 3. Pick a folder you already use or copy files to **Documents → Voyager Space → Music, Video or Photo**. Voyager detects new files while it is open. **Refresh library** starts a manual scan.
 
@@ -56,6 +56,12 @@ Playback, saved lyrics, playlists and history work offline. Library edits are st
 - **Voyager Vault** is experimental. Keep a separate backup and store your recovery key safely. **Encrypt a copy** keeps the original. **Move to Vault** moves it to the Recycle Bin after verification. Resetting the Vault permanently deletes its encrypted videos.
 
 To uninstall, close Voyager and use **Windows Settings → Apps → Installed apps → Voyager Space**. Your media, profile and Vault remain on the computer.
+
+## Download website
+
+GitHub Actions publishes the download site from `docs/` on changes to the site or a GitHub release. Attach the Windows installer as `Voyager-Space-Setup-<version>-x64.exe` before publishing and mark the stable release as latest. The workflow reads GitHub's latest release once and writes the download links, version and file size into the published HTML. Drafts and prereleases are excluded. If the release has no matching installer, the buttons open the release page. To refresh manually, run **Publish download page** from Actions.
+
+The site opens videos from the official NoCopyrightSounds YouTube channel on request. These videos are not included in the desktop app.
 
 ## Build on Windows x64
 

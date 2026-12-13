@@ -5,8 +5,8 @@ const fs = require('node:fs'),
 async function check() {
   const profile = fs.mkdtempSync(path.resolve('tests/profile-'))
   const app = await _electron.launch({
-    executablePath: path.resolve('Voyager Space/Voyager Space.exe'),
-    args: ['--user-data-dir=' + profile, '--mute-audio'],
+    executablePath: require('electron'),
+    args: ['--user-data-dir=' + profile, '--mute-audio', '.'],
   })
   const p = await app.firstWindow()
   const errors = []
@@ -149,7 +149,7 @@ async function check() {
     await l('.catTitle').first().click()
     await shot('detail')
     const settingsColor = await checkSettings('warm')
-    const shuffle = l('.shuffleToggle')
+    const shuffle = p.getByRole('button', { name: 'Shuffle', exact: true })
     await click('Shuffle', l('.catTools'))
     await shot('shuffle')
     assert.equal(await shuffle.count(), 2)
@@ -164,6 +164,23 @@ async function check() {
       ),
     )
     await click('Shuffle', l('.playerBar'))
+    const repeat = l('.playerBar').getByRole('button', { name: /^Repeat / })
+    for (const mode of ['all', 'one', 'off']) {
+      await repeat.click()
+      const enabled = mode !== 'off'
+      assert.equal(await repeat.getAttribute('aria-label'), 'Repeat ' + mode)
+      assert.equal(await repeat.getAttribute('aria-pressed'), String(enabled))
+      await p.waitForFunction((enabled) => {
+        const button = document.querySelector(
+          '.playerBar [aria-label^="Repeat "]',
+        )
+        return (
+          (getComputedStyle(button).color === 'rgb(69, 229, 151)') ===
+            enabled &&
+          (getComputedStyle(button, '::after').content !== 'none') === enabled
+        )
+      }, enabled)
+    }
     assert(
       await shuffle.evaluateAll((buttons) =>
         buttons.every(

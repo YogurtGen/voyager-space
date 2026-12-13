@@ -1162,7 +1162,7 @@ function App() {
       }
       if (e.key === 'Escape') {
         if (e.defaultPrevented || e.repeat || e.isComposing) return
-        if (document.querySelector('.historyYear select:open')) return
+        if (document.querySelector('select:open')) return
         if (modal === 'photo' && edit) setEdit(false)
         else if (modal) close()
         else if (dock) setDock(false)
@@ -1807,32 +1807,61 @@ function App() {
           {page === 'space' && !group && !big && (
             <>
               {spinButton}
-              {folder.length > 0 && (
+              <div className="spaceFilters">
+                {folder.length > 0 && (
+                  <select
+                    aria-label="Folder"
+                    className="folderPicker"
+                    title={root || t('All folders', 'Semua folder')}
+                    value={root}
+                    disabled={!!rolling}
+                    onChange={(e) => setRoot(e.target.value)}
+                  >
+                    <button type="button">
+                      <selectedcontent />
+                    </button>
+                    <option value="">
+                      <FolderOpen size={15} aria-hidden="true" />
+                      <span>{t('All folders', 'Semua folder')}</span>
+                    </option>
+                    {folder.map((f) => (
+                      <option key={f.dir} value={f.dir} title={f.dir}>
+                        <Folder size={15} aria-hidden="true" />
+                        <span>
+                          {f.dir.split(/[\\/]/).filter(Boolean).pop() || f.dir}
+                          <small>{f.dir}</small>
+                        </span>
+                      </option>
+                    ))}
+                  </select>
+                )}
                 <select
-                  aria-label="Folder"
-                  value={root}
+                  aria-label={t('Media type', 'Jenis media')}
+                  value={filter}
                   disabled={!!rolling}
-                  onChange={(e) => setRoot(e.target.value)}
+                  onChange={(e) => setFilter(e.target.value)}
                 >
-                  <option value="">{t('All folders', 'Semua folder')}</option>
-                  {folder.map((f) => (
-                    <option key={f.dir}>{f.dir}</option>
+                  <button type="button">
+                    <selectedcontent />
+                  </button>
+                  <option value="all">
+                    <Grid2X2 size={15} aria-hidden="true" />
+                    <span>{t('All media', 'Semua media')}</span>
+                  </option>
+                  {Object.entries({
+                    song: Music,
+                    video: Film,
+                    album: Disc3,
+                    playlist: ListMusic,
+                    photo: Image,
+                  }).map(([k, Glyph]) => (
+                    <option key={k} value={k}>
+                      <Glyph size={15} aria-hidden="true" />
+                      <span>{names[k]}</span>
+                    </option>
                   ))}
                 </select>
-              )}
-              <select
-                aria-label={t('Media type', 'Jenis media')}
-                value={filter}
-                disabled={!!rolling}
-                onChange={(e) => setFilter(e.target.value)}
-              >
-                <option value="all">{t('All media', 'Semua media')}</option>
-                {['song', 'video', 'album', 'playlist', 'photo'].map((k) => (
-                  <option key={k} value={k}>
-                    {names[k]}
-                  </option>
-                ))}
-              </select>
+              </div>
             </>
           )}
           {page === 'music' && !group && !big && !catalogue && (
@@ -2647,7 +2676,7 @@ function App() {
           <div className="buttons">
             <Icon
               icon={Shuffle}
-              className="shuffleToggle"
+              className="playbackMode"
               aria-pressed={!!random}
               label={t('Shuffle', 'Acak')}
               active={random}
@@ -2677,8 +2706,16 @@ function App() {
             />
             <Icon
               icon={loopMode === 2 ? Repeat1 : Repeat}
+              className="playbackMode"
+              aria-pressed={loopMode !== 0}
               active={loopMode !== 0}
-              label={t('Repeat', 'Ulang')}
+              label={
+                [
+                  t('Repeat off', 'Pengulangan mati'),
+                  t('Repeat all', 'Ulang semua'),
+                  t('Repeat one', 'Ulang satu'),
+                ][loopMode]
+              }
               onClick={() => setLoopMode((loopMode + 1) % 3)}
               size={17}
             />

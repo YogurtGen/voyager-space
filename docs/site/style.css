@@ -444,6 +444,35 @@ h1 .icon {
   margin-left: 10px;
   min-width: 102px;
 }
+.videoPanel {
+  position: absolute;
+  inset: 0 0 53px;
+  display: grid;
+  place-content: center;
+  grid-template-columns: 100%;
+  justify-items: center;
+  gap: 10px;
+  background: #030b1a;
+  border-radius: 20px;
+}
+#ncsVideo {
+  width: 100%;
+  aspect-ratio: 16/9;
+  min-height: 200px;
+}
+#ncsVideo iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.videoPanel a {
+  font-size: 15px;
+  color: var(--blue);
+}
+.videoPanel a:hover {
+  text-decoration: underline;
+}
 .track strong {
   font-size: 17px;
 }
@@ -860,7 +889,7 @@ main {
   .gleam.two {
     animation-delay: -1s;
   }
-  .playing .disc {
+  .disc:hover {
     animation-play-state: running;
   }
 }

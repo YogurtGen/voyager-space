@@ -2,7 +2,7 @@ const { spawn } = require('node:child_process')
 const { artworkUrl, fetchImage, imageType, enrich } = require('./recording.cjs')
 const fs = require('node:fs/promises'),
   path = require('node:path')
-const agent = 'VoyagerSpace/0.1.0 (Windows; local music player)'
+const agent = `VoyagerSpace/${require('../package.json').version} (Windows; local music player)`
 const clean = (v) =>
   String(v ?? '')
     .replace(/[\x00-\x1f]/g, ' ')

@@ -75,8 +75,8 @@
             d="M6 4.7Q6 2 8.5 3.5l12 7q2 1.5 0 3l-12 7Q6 22 6 19.3z"
           />
         </symbol>
-        <symbol id="pause" viewBox="0 0 24 24">
-          <path stroke-width="5" d="M7.5 5.5v13m9-13v13" />
+        <symbol id="stopVideo" viewBox="0 0 24 24">
+          <path d="m5 5 14 14M5 19 19 5" stroke-width="2.5" />
         </symbol>
         <symbol id="globe" viewBox="0 0 24 24">
           <circle cx="12" cy="12" r="10" />
@@ -141,17 +141,18 @@
           </p>
           <a
             class="download"
-            href="https://github.com/YogurtGen/voyager-space/releases/download/v0.1.0/Voyager-Space-Setup-0.1.0-x64.exe"
+            href="https://github.com/YogurtGen/voyager-space/releases/latest"
             ><svg class="icon" aria-hidden="true"><use href="#windows" /></svg
             ><span data-id="Unduh untuk Windows">Download for Windows</span></a
           >
           <div class="meta">
             <a
-              href="https://github.com/YogurtGen/voyager-space/releases/tag/v0.1.0"
-              >v0.1.0
+              href="https://github.com/YogurtGen/voyager-space/releases/latest"
+              data-release
+              ><span id="version" data-id="Rilis terbaru">Latest release</span>
               <svg class="icon" aria-hidden="true"><use href="#out" /></svg
             ></a>
-            · Windows x64 · 223 MB
+            · Windows x64<span id="size"></span>
           </div>
         </div>
         <div class="turntable">
@@ -194,11 +195,11 @@
                       startOffset="50%"
                       text-anchor="middle"
                     >
-                      NORA NORTH • STILL AIR
+                      ELEKTRONOMIA • NCS
                     </textPath>
                   </text>
                   <text x="250" y="115" id="song" text-anchor="middle">
-                    BLUE HOUR
+                    SKY HIGH
                   </text>
                   <text x="250" y="394" text-anchor="middle" class="wordmark">
                     voyager
@@ -230,20 +231,34 @@
               <svg class="icon" aria-hidden="true"><use href="#spark" /></svg>
             </div>
           </div>
+          <div class="videoPanel" hidden>
+            <div id="ncsVideo"></div>
+            <a
+              href="https://www.youtube.com/watch?v=TW9d8vYrVFQ"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-id="Buka di YouTube ↗"
+              >Open on YouTube ↗</a
+            >
+          </div>
           <div class="player" hidden>
             <button id="prev" aria-label="Previous track">
               <svg class="icon" aria-hidden="true"><use href="#skip" /></svg>
             </button>
-            <button id="toggle" aria-label="Play preview">
+            <button
+              id="toggle"
+              aria-label="Play on YouTube"
+              aria-controls="ncsVideo"
+              aria-expanded="false"
+            >
               <svg class="icon" aria-hidden="true"><use href="#play" /></svg>
             </button>
             <button id="next" aria-label="Next track">
               <svg class="icon" aria-hidden="true"><use href="#skip" /></svg>
             </button>
             <div aria-live="polite" class="track">
-              <strong>Blue Hour</strong><span>Nora North</span>
+              <strong>Sky High</strong><span>Elektronomia</span>
             </div>
-            <audio preload="none" src="site/1.ogg"></audio>
           </div>
         </div>
       </section>
@@ -386,14 +401,16 @@
               Why might Windows show a warning?
             </summary>
             <p
-              data-id="Versi 0.1.0 belum ditandatangani secara digital sehingga Windows bisa menampilkan peringatan SmartScreen. Pastikan file berasal dari rilis GitHub proyek ini dan cocokkan SHA-256 dengan yang tercantum di sana."
+              data-id="Windows bisa menampilkan peringatan SmartScreen untuk installer baru atau yang belum ditandatangani secara digital. Pastikan file berasal dari rilis GitHub proyek ini dan cocokkan SHA-256 dengan yang tercantum di sana."
             >
-              Version 0.1.0 is unsigned, so Windows may show a SmartScreen
-              warning. Check that your download came from this project’s GitHub
-              release and compare its SHA-256 with the published checksum.
+              Windows may show a SmartScreen warning for a new or unsigned
+              installer. Check that your download came from this project’s
+              GitHub release and compare its SHA-256 with the published
+              checksum.
             </p>
             <a
-              href="https://github.com/YogurtGen/voyager-space/releases/tag/v0.1.0"
+              href="https://github.com/YogurtGen/voyager-space/releases/latest"
+              data-release
               data-id="Periksa SHA-256 ↗"
               >Check SHA-256 ↗</a
             >
@@ -450,7 +467,7 @@
         </div>
         <a
           class="download"
-          href="https://github.com/YogurtGen/voyager-space/releases/download/v0.1.0/Voyager-Space-Setup-0.1.0-x64.exe"
+          href="https://github.com/YogurtGen/voyager-space/releases/latest"
           ><svg class="icon" aria-hidden="true"><use href="#windows" /></svg
           ><span data-id="Unduh untuk Windows">Download for Windows</span></a
         >

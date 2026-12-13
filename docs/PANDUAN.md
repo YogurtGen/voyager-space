@@ -1,8 +1,8 @@
-# Voyager Space 0.1.0
+# Voyager Space
 
 ## Instalasi Windows x64
 
-Unduh [installer dari GitHub](https://github.com/YogurtGen/voyager-space/releases/latest), jalankan **Voyager-Space-Setup-0.1.0-x64.exe**, lalu pilih folder kosong melalui **Browse**. Pilih folder khusus aplikasi yang bisa kamu tulis. Klik **Install** dan buka **Voyager Space** dari menu Start. Installer versi ini belum ditandatangani secara digital.
+Unduh [installer terbaru dari GitHub](https://github.com/YogurtGen/voyager-space/releases/latest). Jika versi lama sudah terpasang, tutup Voyager dan hapus instalasi lama dari pengaturan Windows terlebih dahulu. Jalankan file **Voyager-Space-Setup-…-x64.exe**, lalu pilih folder kosong melalui **Browse**. Pilih folder khusus aplikasi yang bisa kamu tulis. Klik **Install** dan buka **Voyager Space** dari menu Start. Installer versi ini belum ditandatangani secara digital.
 
 Folder aplikasi terpisah dari koleksi media. Untuk menghapus aplikasi, tutup Voyager dan pilih **Settings → Apps → Installed apps → Voyager Space → Uninstall** di Windows. Koleksi, profil dan Vault tetap tersimpan.
 
@@ -28,6 +28,7 @@ Arahkan kursor ke ikon di tengah untuk melihat namanya. Tekan **Esc** untuk kemb
 Buka **Music → Catalogue**. Pilih playlist di kiri, jelajahi artis, genre, atau album di tengah, dan klik baris lirik di kanan untuk melompat ke bagian lagu itu. Tekan **Ctrl+K** untuk mencari di Catalogue. Ikon rumah mengembalikan tampilan awal.
 
 - Titik hijau di bawah ikon **Shuffle** menandakan mode acak aktif. Tekan ikon di Catalogue atau di pemutar bawah untuk mengubahnya.
+- Klik **Repeat** sekali untuk mengulang semua lagu, dua kali untuk mengulang satu lagu, dan tiga kali untuk mematikannya. Saat aktif, ikon dan titik di bawahnya berubah hijau. Angka **1** menandai mode ulang satu lagu.
 - Klik ikon tempat sampah pada playlist buatanmu untuk meninjau nama dan jumlah lagu sebelum menghapusnya. **Cancel** atau **Esc** membatalkan penghapusan. File lagu tetap tersimpan.
 - Seret pegangan di samping lagu atau fokuskan pegangan lalu tekan ↑ atau ↓. Pilih **Name & details** untuk mengganti sampul dan nama playlist.
 - Klik **Add** untuk memilih lagu. Tanda centang menunjukkan lagu yang sudah masuk. Klik kanan lagu atau buka **⋯** untuk menambahkan ke antrean atau playlist lain. **Remove from this playlist** hanya menghapus lagu dari daftar tersebut.

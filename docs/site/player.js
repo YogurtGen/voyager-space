@@ -1,11 +1,16 @@
 const find = (selector) => document.querySelector(selector)
 const all = (selector) => Array.from(document.querySelectorAll(selector))
 const tracks = [
-  { id: 1, title: 'Blue Hour', artist: 'Nora North', album: 'Still Air' },
-  { id: 0, title: 'Solar Drift', artist: 'Aster Vale', album: 'Sundown' },
-  { id: 3, title: 'Aurora', artist: 'Elio Atlas', album: 'Sundown' },
+  { id: 1, title: 'Sky High', artist: 'Elektronomia', video: 'TW9d8vYrVFQ' },
+  { id: 0, title: 'Feel Good', artist: 'Syn Cole', video: 'q1ULJ92aldE' },
+  {
+    id: 3,
+    title: 'Heroes Tonight',
+    artist: 'Janji feat. Johnning',
+    video: '3nQNiWdeH2Q',
+  },
 ]
-const audio = find('audio')
+const panel = find('.videoPanel')
 const toggle = find('#toggle')
 const lang = find('#lang')
 const disc = find('.disc')
@@ -16,41 +21,50 @@ const originally = all('[data-alt]').map((el) => [el, el.alt])
 const indo = () => document.documentElement.lang === 'id'
 let current = 0
 function transport() {
-  const active = !audio.paused
-  find('.turntable').classList.toggle('playing', active)
-  toggle.querySelector('use').setAttribute('href', active ? '#pause' : '#play')
+  const active = !panel.hidden
+  toggle
+    .querySelector('use')
+    .setAttribute('href', active ? '#stopVideo' : '#play')
+  toggle.setAttribute('aria-expanded', String(active))
   toggle.setAttribute(
     'aria-label',
     active
       ? indo()
-        ? 'Jeda'
-        : 'Pause'
+        ? 'Tutup video'
+        : 'Close video'
       : indo()
-        ? 'Putar cuplikan'
-        : 'Play preview',
+        ? 'Putar di YouTube'
+        : 'Play on YouTube',
   )
+  toggle.title = toggle.getAttribute('aria-label')
 }
-function play() {
-  audio.play().catch((error) => {
-    if (error.name === 'AbortError') return
-    transport()
-    find('.track span').textContent = indo()
-      ? 'Audio tidak tersedia'
-      : 'Audio unavailable'
-  })
+function video(open) {
+  const container = find('#ncsVideo')
+  container.replaceChildren()
+  panel.hidden = !open
+  if (open) {
+    const { artist, title, video } = tracks[current]
+    const frame = document.createElement('iframe')
+    frame.title = artist + ' — ' + title + ' · NoCopyrightSounds'
+    frame.src =
+      'https://www.youtube-nocookie.com/embed/' +
+      video +
+      '?autoplay=1&playsinline=1'
+    frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'
+    frame.referrerPolicy = 'strict-origin-when-cross-origin'
+    frame.allowFullscreen = true
+    panel.querySelector('a').href = 'https://www.youtube.com/watch?v=' + video
+    container.append(frame)
+  }
+  transport()
 }
 function skip(step) {
-  const wasPlaying = !audio.paused
   current = (current + step + tracks.length) % tracks.length
-  const { id, title, artist, album } = tracks[current]
-  audio.src = 'site/' + id + '.ogg'
+  const { id, title, artist } = tracks[current]
+  find('#song').style.fontSize = title.length > 10 ? '36px' : '54px'
   find('#art').src = 'site/cover' + id + '.jpg'
   find('#song').textContent = title.toUpperCase()
-  find('#credits textPath').textContent = (
-    artist +
-    '  •  ' +
-    album
-  ).toUpperCase()
+  find('#credits textPath').textContent = (artist + ' • NCS').toUpperCase()
   find('.track strong').textContent = title
   find('.track span').textContent = artist
   disc.getAnimations().forEach((anim) => {
@@ -64,12 +78,15 @@ function skip(step) {
       ],
       { duration: 340, easing: 'ease-out' },
     )
-  if (wasPlaying) play()
+  if (!panel.hidden) video(true)
 }
-audio.volume = 0.55
-audio.addEventListener('play', transport)
-audio.addEventListener('pause', transport)
-toggle.onclick = () => (audio.paused ? play() : audio.pause())
+toggle.onclick = () => video(panel.hidden)
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !panel.hidden) {
+    video(false)
+    toggle.focus()
+  }
+})
 find('#prev').onclick = () => skip(-1)
 find('#next').onclick = () => skip(1)
 find('.player').hidden = false
