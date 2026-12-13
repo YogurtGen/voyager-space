@@ -1,0 +1,193 @@
+.app.listening:not(.day),
+.mini.musicMini {
+  --glow: color-mix(in srgb, var(--cover-tone), white 60%);
+  --gold: var(--glow);
+  --dim: #d5d7df;
+  background-color: var(--cover-tone);
+  background-image:
+    linear-gradient(180deg, #08091433, #06061466),
+    radial-gradient(
+      ellipse 70% 96% at 26% 39%,
+      #0908190a,
+      #04061570 61%,
+      #030510c4 100%
+    );
+  transition:
+    background-color 900ms ease,
+    border-radius 280ms ease;
+}
+.listening .stage:not(.off),
+.app.listening .shellBar {
+  background: transparent;
+}
+.listening .stageTools {
+  background: linear-gradient(transparent, #05061322);
+}
+.listening .playerBar {
+  background: #05071373;
+  border-color: #ffffff14;
+}
+.listening .stageTools select {
+  background-color: #0709123b;
+}
+.listening .stageTools option {
+  background: #141925;
+}
+.listening .stageMedia,
+.mini.musicMini {
+  container-type: size;
+}
+.listeningLayout {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(45px, 7cqw, 126px);
+  isolation: isolate;
+}
+.stageMedia .listeningLayout::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: url('/assets/stars.svg') center / 1440px 900px;
+  mask-image: linear-gradient(transparent, black 20%, black 70%, transparent);
+  opacity: 0.23;
+}
+.albumSleeve {
+  flex: none;
+  width: min(34cqw, 68cqh, 540px);
+  aspect-ratio: 1;
+  border-radius: clamp(10px, 1.25cqw, 22px);
+  box-shadow:
+    0 36px 70px -20px #0009,
+    0 7px 22px #0002;
+  overflow: hidden;
+  animation: sleeveIn 0.46s ease-out;
+}
+.coverOnly .albumSleeve {
+  width: min(44cqw, 72cqh, 560px);
+}
+.albumSleeve > button,
+.albumSleeve .art {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+.albumSleeve > button:focus-visible {
+  outline-offset: -4px;
+}
+.verseWindow {
+  position: relative;
+  width: min(42cqw, 685px);
+  height: 88cqh;
+  font:
+    700 clamp(23px, min(3.02cqw, 6.8cqh), 54px)/1.21 DM,
+    sans-serif;
+  letter-spacing: -0.035em;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  overflow-anchor: none;
+  mask-image: linear-gradient(transparent, black 19%, black 81%, transparent);
+  color: white;
+  text-shadow: 0 2px 16px #0407172e;
+  overflow-wrap: anywhere;
+  animation: sleeveIn 0.45s ease-out;
+}
+.verseWindow.synced {
+  padding-block: 44cqh;
+}
+.verseWindow.plain {
+  white-space: pre-line;
+  padding-block: 14cqh;
+  line-height: 1.55;
+  user-select: text;
+}
+.verseWindow .verseLine {
+  text-align: left;
+  width: 100%;
+  display: block;
+  padding-block: clamp(9px, 2cqh, 22px);
+  letter-spacing: inherit;
+  color: #ffffffac;
+  transform: scale(0.93);
+  transform-origin: left center;
+  transition:
+    transform 450ms ease,
+    color 360ms ease;
+}
+.verseLine:hover,
+.verseLine[aria-current] {
+  color: #fff;
+}
+.verseLine[aria-current] {
+  transform: scale(1);
+}
+.musicMini .listeningLayout {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  gap: 16px;
+  padding-inline: 15px;
+}
+.mini.musicMini .miniTop,
+.mini.musicMini .buttons {
+  flex: none;
+}
+.app.largeView:not(:has(.stage.cinema)) .toast {
+  bottom: calc(var(--foot) + 82px);
+}
+.musicMini .buttons {
+  height: 52px;
+  padding-bottom: 4px;
+}
+.musicMini .albumSleeve {
+  width: min(32cqw, 52cqh);
+  border-radius: 10px;
+  box-shadow: 0 6px 16px #0003;
+}
+.musicMini .coverOnly .albumSleeve {
+  width: min(44cqw, 56cqh);
+}
+.musicMini .verseWindow {
+  flex: 1;
+  height: 100%;
+  font-size: 16px;
+  line-height: 1.23;
+  letter-spacing: -0.02em;
+}
+.musicMini .verseWindow.synced {
+  padding-block: 30cqh;
+}
+.musicMini .verseLine {
+  padding-block: 5px;
+}
+.musicMini .play {
+  background: white;
+  color: #0d1322;
+}
+@keyframes sleeveIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app.listening,
+  .mini.musicMini,
+  .albumSleeve,
+  .verseWindow,
+  .verseLine {
+    transition: none !important;
+    animation: none !important;
+  }
+}

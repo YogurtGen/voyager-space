@@ -1,0 +1,193 @@
+.app.vaultMode:not(.day) {
+  background: #030303;
+  color: #f8f8f8;
+  --gold: #fff;
+  --dim: #a8a8a8;
+}
+.vaultMode > :not(.shellBar, .vaultPage) {
+  display: none !important;
+}
+.vaultMode .shellBar {
+  background: #030303 !important;
+  height: 54px !important;
+}
+.vaultMode .barActions > :not(.win, .vaultKey) {
+  visibility: hidden;
+  pointer-events: none;
+}
+.vaultMode .barActions button,
+.vaultMode .brand {
+  color: #ccc;
+}
+.vaultMode .barActions .vaultKey {
+  visibility: visible;
+  background: white;
+  color: #111;
+  box-shadow: 0 0 22px #fff4;
+}
+.vaultPage {
+  position: fixed;
+  inset: 0;
+  z-index: 21;
+  background: #030303;
+  isolation: isolate;
+  overflow: auto;
+  padding: 76px 5vw 40px;
+  animation: enterVault 0.42s ease-out;
+}
+@keyframes enterVault {
+  from {
+    opacity: 0.3;
+    transform: scale(1.012);
+  }
+}
+.vaultPage:before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: url('/assets/stars.svg') center/1440px 900px;
+  filter: grayscale(1);
+  opacity: 0.37;
+  z-index: -2;
+}
+.vaultPage .eventHorizon {
+  pointer-events: none;
+  position: fixed;
+  width: min(51vw, 101vh);
+  aspect-ratio: 520 / 330;
+  z-index: -1;
+  top: 50%;
+  left: 26%;
+  transform: translate(-50%, -50%);
+  background: url('/assets/horizon.svg') center/contain no-repeat;
+}
+.vaultPage.unlocked .eventHorizon {
+  left: 80%;
+  top: 64%;
+  opacity: 0.25;
+}
+.vaultPage.locked {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 9%;
+}
+.vaultPage.locked .vaultBody {
+  width: min(38vw, 430px);
+  padding-block: 20px;
+  max-height: 100%;
+}
+.vaultBody h1 {
+  margin: 12px 0;
+}
+.vaultBody .buttons,
+.vaultBody p {
+  margin: 14px 0;
+}
+.vaultBody .buttons {
+  flex-wrap: wrap;
+}
+.vaultBody p {
+  color: #bbb;
+  font-size: 14px;
+}
+.vaultBody [role='alert'],
+.vaultBody .resetVault,
+.vaultBody .danger {
+  color: #ffabab;
+}
+.vaultBody .resetVault {
+  margin-top: 10px;
+  font-size: 13px;
+}
+.vaultBody input[name],
+.vaultBody input[readonly],
+.vaultBody input[type='search'] {
+  background: #151515;
+}
+.vaultBody .primary,
+.vaultBody .primary:hover {
+  color: black;
+  background: white;
+}
+.vaultHead,
+.vaultHead .buttons {
+  flex-wrap: wrap;
+}
+.vaultGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+  gap: 24px;
+  margin-top: 32px;
+}
+.vaultGrid article {
+  min-width: 0;
+}
+.vaultGrid b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vaultFilm {
+  width: 100%;
+  aspect-ratio: 16/9;
+  background: #141414;
+  border-radius: 14px;
+  overflow: hidden;
+  position: relative;
+  border: 1px solid #ffffff18;
+}
+.vaultFilm video {
+  position: absolute;
+  inset: 0;
+  object-fit: cover;
+  width: 100%;
+  height: 100%;
+  opacity: 0.73;
+}
+.vaultFilm svg {
+  z-index: 1;
+  filter: drop-shadow(0 2px 4px black);
+}
+.vaultFilm:hover {
+  transform: translateY(-3px);
+}
+.vaultEmpty {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  height: 50vh;
+  gap: 6px;
+}
+.vaultSelect {
+  max-width: 980px;
+}
+.vaultSelect .row {
+  border-bottom: 1px solid #fff2;
+}
+.vaultSelect span,
+.baseFolder span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.vaultSelect small,
+.baseFolder small {
+  display: block;
+}
+.vaultPlayer video {
+  background: black;
+  display: block;
+  width: 100%;
+  height: calc(100vh - 165px);
+  object-fit: contain;
+  margin-bottom: 12px;
+}
+@media (max-height: 690px) {
+  .vaultPage.locked {
+    padding-top: 55px;
+  }
+  .vaultBody h1 {
+    font-size: 29px;
+  }
+}

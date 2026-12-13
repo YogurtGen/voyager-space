@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-260 -165 520 330">
+ <defs>
+  <radialGradient id="corona">
+    <stop offset=".5" stop-color="#fff"/><stop offset=".562" stop-color="#ddd" stop-opacity=".6"/>
+    <stop offset=".6" stop-color="#ccc" stop-opacity=".27"/>
+    <stop offset=".72" stop-color="#aaa" stop-opacity=".08"/>
+    <stop offset="1" stop-color="#aaa" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="shadow">
+    <stop offset=".89"/><stop offset=".99" stop-color="#191919"/><stop offset="1" stop-color="#aaa"/>
+  </radialGradient>
+  <linearGradient id="ice">
+   <stop stop-color="#939393"/><stop offset=".12" stop-color="#fff"/><stop offset=".48" stop-color="#eee"/>
+   <stop offset=".72" stop-color="#fff"/><stop offset="1" stop-color="#999"/>
+  </linearGradient>
+  <filter id="light" x="-30%" y="-100%" width="160%" height="300%"><feGaussianBlur stdDeviation="5"/></filter>
+  <g id="orbit" fill="none" stroke="url(#ice)">
+    <path d="M-201 0 A201 40 0 0 0 201 0" stroke-width="15" opacity=".46" filter="url(#light)"/>
+    <path d="M-158 0 A158 31 0 0 0 158 0" opacity=".55" stroke-width=".8"/>
+    <path d="M-178 0 A178 35 0 0 0 178 0" opacity=".75" stroke-width=".9"/>
+    <path d="M-195 0 A195 39 0 0 0 195 0" opacity=".85" stroke-width="2"/>
+    <path d="M-199 0 A199 40 0 0 0 199 0" stroke-width="1.6"/>
+    <path d="M-206 0 A206 41 0 0 0 206 0" opacity=".58"/>
+    <path d="M-218 0 A218 44 0 0 0 218 0" opacity=".76" stroke-width=".65"/>
+    <path d="M-234 0 A234 48 0 0 0 234 0" opacity=".38" stroke-width=".8"/>
+  </g>
+ </defs>
+ <g transform="rotate(-15)">
+   <circle r="161" fill="url(#corona)"/>
+   <use href="#orbit" transform="scale(1 -1)" opacity=".76"/>
+   <circle r="91" fill="url(#shadow)" stroke="#fff" stroke-width="1.5"/>
+   <use href="#orbit"/>
+ </g>
+</svg>

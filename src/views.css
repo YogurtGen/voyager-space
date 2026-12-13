@@ -1,0 +1,802 @@
+@font-face {
+  font-family: 'Host Grotesk';
+  src: url('../node_modules/@fontsource-variable/host-grotesk/files/host-grotesk-latin-wght-normal.woff2');
+}
+@font-face {
+  font-family: 'Instrument Serif';
+  src: url('../node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2');
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2');
+}
+@font-face {
+  font-family: 'Oswald';
+  src: url('../node_modules/@fontsource-variable/oswald/files/oswald-latin-wght-normal.woff2');
+}
+@font-face {
+  font-family: 'Caveat';
+  src: url('../node_modules/@fontsource-variable/caveat/files/caveat-latin-wght-normal.woff2');
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('../node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2');
+}
+[hidden] {
+  display: none !important;
+}
+.shellBar {
+  padding: 0 12px 0 16px;
+  justify-content: space-between;
+  height: 50px;
+  z-index: 22;
+  border: 0;
+}
+.shellBar .brand {
+  font: 500 12px Inter;
+  letter-spacing: 0;
+  gap: 6px;
+  padding: 0 10px;
+  height: 31px;
+  border-radius: 8px;
+  border: 1px solid #ffffff1f;
+}
+.shellBar .brand .mark {
+  width: 20px;
+  height: 20px;
+}
+.brand:hover {
+  background: #8882;
+}
+.barActions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  -webkit-app-region: no-drag;
+}
+.barActions .icon {
+  width: 30px;
+  height: 30px;
+}
+.barActions .icon:not(.win *) svg {
+  width: 16px;
+  height: 16px;
+}
+.barActions.bare > button {
+  display: none;
+}
+.barActions button,
+.barActions select {
+  font: 500 12px Inter;
+  height: 30px;
+}
+.barActions select {
+  border: 0;
+  background: transparent;
+  max-width: 160px;
+  padding: 0 4px;
+}
+.barActions .pill {
+  padding: 0 13px;
+  gap: 7px;
+}
+.barActions .pill svg {
+  width: 14px;
+}
+.immersive:not(.largeView) .shellBar {
+  position: fixed;
+  inset: 0 0 auto;
+  background: none;
+  pointer-events: none;
+  height: 42px;
+}
+.immersive:not(.largeView) .shellBar > * {
+  pointer-events: auto;
+}
+.immersive:not(.largeView) .shellBar:has(.bare) {
+  height: 62px;
+}
+.day {
+  background: white;
+}
+.day .shellBar,
+.day .shellBar button,
+.day .shellBar select,
+.day .access > .menuHandle {
+  color: #161619;
+  color-scheme: light;
+}
+.day .shellBar option {
+  background: white;
+}
+.day .win,
+.day .shellBar .brand {
+  border-color: #0002;
+}
+.day .shellBar button:hover,
+.day .menuHandle:hover {
+  background-color: #0001;
+}
+.day .shellBar .pill,
+.day .page .pill {
+  color: white;
+  background: #151519;
+}
+.day .page {
+  color: black;
+}
+.day .page p,
+.day .page small {
+  color: #626263;
+}
+.day .page {
+  padding-top: 70px;
+}
+.quickNav {
+  position: absolute;
+  top: 48px;
+  left: 15px;
+  display: grid;
+  background: #202024;
+  border-radius: 12px;
+  padding: 6px;
+  box-shadow: 0 8px 30px #0002;
+  -webkit-app-region: no-drag;
+}
+.quickNav button {
+  padding: 9px 16px;
+  justify-content: flex-start;
+  color: white !important;
+}
+.quickNav button:hover {
+  background: #ffffff12 !important;
+}
+.access {
+  position: absolute;
+  left: 16px;
+  bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  z-index: 12;
+}
+.access .menuHandle {
+  width: 31px;
+  height: 31px;
+  background: #8881;
+  border-radius: 10px;
+}
+.access.open {
+  padding: 5px 10px;
+  background: #1f2025;
+  border-radius: 16px;
+  color: white;
+  box-shadow: 0 8px 24px #0002;
+}
+.access.open > .menuHandle {
+  color: white;
+}
+.popTransport {
+  display: flex;
+  align-items: center;
+}
+.popTransport .text {
+  width: 140px;
+  padding: 0 10px;
+  gap: 0;
+}
+.lobby {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  z-index: 10;
+  isolation: isolate;
+}
+.dock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 67px;
+  padding: 0 10px;
+  border: 1px solid #777;
+  border-radius: 20px;
+  background: linear-gradient(#68686a, #59595a);
+  box-shadow:
+    0 3px 22px #0007,
+    0 1px 6px #0004,
+    inset 0 1px #fff3;
+  gap: 10px;
+}
+.dock button {
+  height: 100%;
+  position: relative;
+  transition: width 0.16s ease-out;
+  outline-offset: 3px;
+}
+.dock span {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  background-image: linear-gradient(#ffffff3d, transparent 70%, #0001);
+  box-shadow:
+    0 1px 3px #0004,
+    inset 0 1px 1px #fff6;
+  border-radius: 10px;
+  transition: transform 0.17s cubic-bezier(0.2, 0.75, 0.32, 1);
+}
+.dock span svg {
+  stroke-width: 2.15;
+  color: white;
+}
+.dock button:nth-child(2) span {
+  background-image: radial-gradient(circle at 36% 65%, #2b2b46, #0e0c13);
+  border: 1px solid #aaa;
+}
+.dock button:nth-child(2) svg {
+  color: #f7d49a;
+}
+.dock button:nth-child(5) span {
+  background: conic-gradient(
+    #ffbf36,
+    #f66,
+    #a769df,
+    #4881e7,
+    #4bbcb5,
+    #8cdb3c,
+    #ffbf36
+  );
+  border: 3px solid white;
+}
+.dock button:nth-child(5) svg {
+  width: 20px;
+}
+.dock button:last-child span {
+  background-image: radial-gradient(#292929 35%, #868686 56%, #b9b9b9);
+}
+.dock button em {
+  opacity: 0;
+  position: absolute;
+  bottom: calc(100% + 20px);
+  white-space: nowrap;
+  background: #313136ed;
+  color: white;
+  font: 500 12px Inter;
+  padding: 6px 11px;
+  border-radius: 7px;
+  transform: translateY(6px);
+  transition: 0.18s;
+  pointer-events: none;
+}
+.dock button:hover em,
+.dock button:focus-visible em {
+  opacity: 1;
+  transform: none;
+}
+.dock i {
+  position: absolute;
+  bottom: 5px;
+  border-radius: 50%;
+  width: 4px;
+  height: 4px;
+  background: white;
+}
+.popupView,
+.warpView,
+.arcView {
+  font-family: 'Host Grotesk', sans-serif;
+}
+.popupView {
+  color: #090909;
+  overflow-x: clip;
+  min-height: 100%;
+  background: #fff;
+}
+.popupIntro {
+  position: relative;
+  height: 100svh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.popupIntro h1 {
+  font: 500 clamp(3rem, 9vw, 8rem)/0.95 'Host Grotesk';
+  letter-spacing: -0.045em;
+  text-align: center;
+  animation: pcRise 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.scrollPrompt {
+  position: absolute;
+  bottom: 6svh;
+  flex-direction: column;
+  gap: 16px;
+  color: #71717a;
+  line-height: 1;
+  font-size: 14px;
+  animation: pcRise 1.1s 0.15s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.scrollPrompt i {
+  height: 48px;
+  width: 1px;
+  background: #0002;
+  position: relative;
+  overflow: hidden;
+}
+.scrollPrompt i:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #000c;
+  animation: pcDrop 2.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+@keyframes pcDrop {
+  0% {
+    transform: scaleY(0);
+    transform-origin: 50% 0;
+  }
+  45% {
+    transform: scaleY(1);
+    transform-origin: 50% 0;
+  }
+  55% {
+    transform: scaleY(1);
+    transform-origin: 50% 100%;
+  }
+  100% {
+    transform: scaleY(0);
+    transform-origin: 50% 100%;
+  }
+}
+@keyframes pcRise {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+.spinNow h1 {
+  animation: spaceSpin 0.7s cubic-bezier(0.25, 0.65, 0.2, 1);
+}
+@keyframes spaceSpin {
+  50% {
+    transform: rotateX(80deg) translateZ(40px);
+    opacity: 0.25;
+  }
+}
+.popupWrap {
+  max-width: 1080px;
+  margin: auto;
+  padding: 0 32px 60svh;
+  scroll-margin-top: 12vh;
+}
+.popupGrid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+.popupCard {
+  position: relative;
+  aspect-ratio: 4/5;
+  border-radius: 20px;
+  display: block;
+  overflow: hidden;
+  box-shadow:
+    0 40px 80px -30px #000c,
+    0 0 0 1px #0001;
+  background: #151515;
+  transition: none;
+  width: 100%;
+}
+.popupCard img,
+.popupCard video {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+.popupCard span {
+  position: absolute;
+  inset: auto 0 0;
+  text-align: left;
+  padding: 55px 20px 20px;
+  display: grid;
+  background: linear-gradient(transparent, #000b);
+  opacity: 0;
+  color: white;
+  transition: 0.25s;
+  transform: translateY(10px);
+}
+.popupCard:hover span,
+.popupCard:focus-visible span {
+  opacity: 1;
+  transform: none;
+}
+.popupCard b {
+  font-size: 25px;
+  overflow-wrap: anywhere;
+}
+.popupCard small {
+  color: white;
+}
+.blueFloor {
+  position: absolute;
+  inset: 55% -10vw auto;
+  height: 90%;
+  opacity: calc(0.1 + var(--rise) * 0.9);
+  background: radial-gradient(
+    closest-side,
+    #0a45ff47,
+    #0a45ff14 55%,
+    transparent
+  );
+  pointer-events: none;
+}
+.discView {
+  height: 100vh;
+  container-type: size;
+  position: relative;
+}
+.discView button {
+  transition: none;
+  gap: 0;
+}
+.discView ul {
+  padding: 0;
+  list-style: none;
+  margin: 0;
+}
+.discView .dcc-nav {
+  display: flex;
+}
+.discView .dcc-link {
+  cursor: pointer;
+}
+.trackEdit {
+  position: absolute;
+  left: 30%;
+  top: 11%;
+  border: 1px solid #ffffff33;
+  border-radius: 100%;
+  width: 25px;
+  height: 25px;
+  z-index: 11;
+  background: #19191c;
+}
+.discView .dcc-root .dcc-slide {
+  display: block;
+}
+.discView .dcc-root svg {
+  stroke-width: initial;
+}
+.discView .dcc-idle > img {
+  object-fit: cover;
+}
+.fanView {
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: white;
+  padding: 32px;
+  color: #171719;
+  font-family: Inter;
+}
+.fanBox {
+  max-width: 1200px;
+}
+.fanView .cf-card {
+  cursor: pointer;
+}
+.fanOpen {
+  position: absolute;
+  bottom: 5%;
+  color: #252529;
+}
+.warpView {
+  background: #eceef5;
+  color: #101018;
+  min-height: 100vh;
+  padding: 14vh 4vw 25vh;
+  overflow-x: clip;
+}
+.projectHeading {
+  font-size: clamp(68px, 16vw, 256px);
+  font-weight: 500;
+  letter-spacing: -0.075em;
+  line-height: 0.96;
+  display: flex;
+  gap: 0.16em;
+  margin-bottom: 10vh;
+  animation: pcRise 1s both;
+}
+.projectHeading small {
+  font: 500 0.2em 'Host Grotesk';
+  letter-spacing: -0.02em;
+  color: #101018;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-bottom: 0.4em;
+}
+.projectHeading svg {
+  width: 0.95em;
+  height: 0.95em;
+}
+.warpView ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7vh 1.6vw;
+}
+.warpView p,
+.warpView a {
+  color: #101018;
+  text-decoration: none;
+}
+.warpView p {
+  font-size: clamp(20px, 2vw, 28px);
+  line-height: 1.2;
+}
+.warpView p + p {
+  font-size: 14px;
+}
+.arcView {
+  height: 100vh;
+  background: #111;
+  color: #f2f2f2;
+}
+.arcView h2 {
+  font: 500 clamp(2rem, 4vw, 2.75rem)/1.09 'Host Grotesk';
+  padding: 9vh 32px;
+  letter-spacing: -0.025em;
+  animation: pcRise 1s both;
+}
+.arcView h2 span {
+  color: #8e8e93;
+}
+.arcPointer {
+  display: grid;
+  place-items: center;
+  color: #111;
+  background: #f2f2f2;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 600;
+}
+.videoIndex {
+  position: fixed;
+  right: 16px;
+  bottom: 13px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  z-index: 15;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: #8882;
+}
+.videoIndex select {
+  color: inherit;
+  border: none;
+  font-size: 12px;
+  background: transparent;
+}
+.warpView .videoIndex option {
+  background: white;
+}
+.vektor-stage .nav-item {
+  margin-top: 32px;
+}
+.vektor-stage .stage-cross {
+  font-size: 84px;
+  color: #dadbed;
+  text-shadow: 0 0 24px #bdafff66;
+  line-height: 1;
+}
+.vektor-stage .stage-title {
+  white-space: nowrap;
+  max-width: 95%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vektor-stage .footer-sfx {
+  margin-left: 96px;
+}
+.stage.cinema {
+  background: white;
+}
+.cinema .movie {
+  position: relative;
+  margin: auto;
+  width: min(70vw, 116vh);
+  flex: none;
+  aspect-ratio: 16/9;
+  background: #0e0e0f;
+  border-radius: 12px;
+  box-shadow: 0 0 24px #0003;
+  overflow: hidden;
+}
+.cinema {
+  overflow: hidden;
+}
+.videoWide .cinema .movie {
+  width: 100%;
+  height: calc(100% - 56px);
+  margin: 0;
+  border-radius: 0;
+}
+.cinema .stageTools {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  flex-wrap: wrap;
+  gap: 8px;
+  background: transparent;
+  color: #19191d;
+  padding: 6px;
+}
+.cinema .stageTools :is(button, select) {
+  color: inherit;
+  background: #0001;
+}
+.cinema .stageTools option {
+  background: white;
+}
+.cinema .stageTools .icon:hover {
+  background: #0002;
+}
+.app:has(.cinema:not(.off)) .toast {
+  top: 78px;
+  bottom: auto;
+  pointer-events: none;
+}
+.cinema:has(.pano) .stageTools {
+  background: #111e;
+  color: white;
+}
+.cinema:has(.pano) .panoTools {
+  top: 14px;
+  bottom: auto;
+  z-index: 2;
+}
+.cinema .stageTools {
+  z-index: 4;
+}
+.cinema .filmControls {
+  z-index: 2;
+}
+.cinema:has(.pano) .filmControls {
+  opacity: 1;
+  transform: none;
+}
+.filmControls {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  translate: -50% 0;
+  max-width: 90%;
+  width: 576px;
+  padding: 15px 17px;
+  background: #08080b80;
+  color: white;
+  backdrop-filter: blur(18px);
+  border-radius: 14px;
+  opacity: 0;
+  transform: translateY(15px) scale(0.97);
+  transition: 0.28s;
+  font: 500 13px Inter;
+}
+.movie:hover .filmControls,
+.filmControls:focus-within {
+  opacity: 1;
+  transform: none;
+}
+.filmControls > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.filmControls > div + div {
+  margin-top: 10px;
+}
+.filmControls button {
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+}
+.filmControls button:hover,
+.currentRate {
+  background: #0006;
+}
+.filmControls span,
+.filmControls > div:first-child input {
+  flex: 1;
+}
+.filmControls input {
+  accent-color: white;
+  cursor: pointer;
+  height: 4px;
+  width: 96px;
+}
+.app.playbackFull .shellBar {
+  display: none;
+}
+.app.playbackFull .cinema .movie {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  background: #000;
+  border-radius: 0;
+}
+.app.playbackFull :is(.stageTools, .panoTools, .playerBar, .toast) {
+  display: none;
+}
+.app.playbackFull .cinema .filmControls {
+  bottom: 14px;
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+  transition:
+    opacity 0.2s ease,
+    transform 0.22s ease,
+    visibility 0s;
+}
+.app .cinema .stageTools :is(select, button):hover {
+  background: #356599b0;
+}
+.app .cinema .stageTools button:is(.active, [aria-pressed='true']) {
+  color: #9ad1ff;
+  border-color: #88ccff88;
+}
+.app.playbackFull.controlsIdle .cinema,
+.app.playbackFull.controlsIdle .pano {
+  cursor: none;
+}
+.app.playbackFull.controlsIdle .cinema .filmControls {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(9px);
+  transition:
+    opacity 0.18s ease,
+    transform 0.2s ease,
+    visibility 0s 0.2s;
+}
+@media (max-width: 1020px) {
+  .cinema .stageTools {
+    gap: 5px;
+  }
+  .cinema .stageTools .pill {
+    padding: 0 11px;
+  }
+}
+.popupGrid + .popupGrid {
+  margin-top: 20px;
+}
+.lobby + .access {
+  display: none;
+}
+.page .grid.photos img {
+  cursor: pointer;
+}
+.immersive .page {
+  padding-top: 64px;
+}
+.day .page .cardInfo button {
+  color: #18181b;
+}
+.day .page .cardInfo .active {
+  color: #a43f00;
+}
+.day .page .buttons .pill {
+  color: white;
+}

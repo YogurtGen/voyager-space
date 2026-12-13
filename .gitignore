@@ -1,0 +1,19 @@
+node_modules/
+dist/
+output/
+Voyager Space/
+Copy This Reference/
+.taste-skill/
+PRD-Voyager-Space.md
+tools/reference.cjs
+tests/*
+!tests/*.test.cjs
+vendor/*.exe
+.env
+.env.*
+*.log
+*.pfx
+*.pem
+*.key
+Thumbs.db
+.DS_Store

@@ -1,0 +1,115 @@
+.spaceScene {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  font-family: Inter, sans-serif;
+}
+.spaceScene .csph {
+  height: min(320px, 100%);
+  min-height: 0;
+  overflow: visible;
+  isolation: isolate;
+  contain: layout style;
+  background: transparent;
+}
+.spaceScene .csph.dark {
+  background: transparent;
+}
+.spaceScene .csph::before {
+  content: '';
+  position: absolute;
+  inset: -50vh 0;
+}
+.spaceScene {
+  overflow: hidden;
+}
+.cuePattern {
+  display: contents;
+}
+.spaceScene .csph-c {
+  cursor: pointer;
+}
+.spaceScene .grabbing .csph-c {
+  cursor: grabbing;
+}
+.spaceScene .csph-c > * {
+  pointer-events: none;
+}
+.spaceScene .csph-c:has(.cueFace) {
+  container-type: size;
+}
+.cueFace {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 7cqw;
+  color: #fff;
+  background: #19191b;
+  text-align: left;
+  gap: 2cqw;
+}
+.cueFace img,
+.cueFace:after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
+}
+.cueFace:after {
+  content: '';
+  background: linear-gradient(transparent 24%, #0003 47%, #000e);
+}
+.cueFace strong,
+.cueFace span,
+.cueFace small {
+  position: relative;
+  z-index: 1;
+}
+.cueFace strong {
+  font: 700 10cqw/1.05 Inter;
+  letter-spacing: -0.04em;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.cueFace small {
+  font: 500 7cqw/1.3 Inter;
+  color: #eee;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cueFace > span {
+  margin-bottom: auto;
+  background: #91d3ff;
+  color: #111;
+  padding: 2cqw 4cqw;
+  border-radius: 20cqw;
+  font: 600 6.8cqw Inter;
+  align-self: flex-start;
+}
+#cueHelp {
+  position: absolute;
+  bottom: 25px;
+  pointer-events: none;
+  font: 500 12px Inter;
+  color: #aec6e1;
+}
+.day #cueHelp {
+  color: #6a6a6b;
+}
+.spaceScene:not(:has(.dark)) {
+  background: #eff6ff;
+}
+.spaceScene .csph:focus-visible .csph-c:first-child {
+  outline-offset: 7px;
+}

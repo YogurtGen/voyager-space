@@ -1,0 +1,413 @@
+.discArt,
+.discArt canvas,
+.discArt > span,
+.discArt svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  display: block;
+}
+.barActions .refreshLibrary[aria-busy='true'] svg,
+.barActions .pill[aria-busy='true'] svg {
+  animation: wheelSpin 0.75s linear infinite;
+}
+@keyframes wheelSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.playerBar {
+  background: #091831;
+}
+:root {
+  --gold: #85c5ff;
+  --dim: #a6bad4;
+  --bg: #040c1b;
+  --sky:
+    url('/assets/stars.svg') center/1440px 900px repeat,
+    radial-gradient(ellipse 76% 95% at 56% 110%, #15509480, transparent 78%),
+    radial-gradient(ellipse 68% 74% at 19% 2%, #112e5a99, transparent 80%),
+    #030c1d;
+  view-transition-name: none;
+}
+.app:not(.day),
+.stage.cinema {
+  background: var(--sky);
+}
+.app.day {
+  background: #eff6ff;
+}
+.lobby,
+.popupView,
+.arcView,
+.warpView,
+.fanView {
+  background: transparent;
+  color: #f6faff;
+}
+.warpView p,
+.warpView a,
+.projectHeading small,
+.fanOpen,
+.cinema .stageTools {
+  color: #eef5ff;
+}
+.cinema .stageTools :is(button, select) {
+  background: #ffffff12;
+}
+.cinema .stageTools option,
+.warpView .videoIndex option,
+.barActions option {
+  background: #08162a;
+}
+.fanView .fanTrack {
+  /* Blend the outer corners and their shadows into the real star field. */
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    rgb(0 0 0 / 12%) 2%,
+    rgb(0 0 0 / 72%) 6%,
+    black 10%,
+    black 90%,
+    rgb(0 0 0 / 72%) 94%,
+    rgb(0 0 0 / 12%) 98%,
+    transparent 100%
+  );
+}
+.fanTrack .cf-card {
+  will-change: transform, opacity;
+}
+.fanView .fanBox.dark {
+  --bg: transparent;
+  --grid: #a6d8ff0d;
+  --bezel: #dfeeff;
+  --ink: #ecf5ff;
+  --tx3: #c8ddf3aa;
+}
+.scrollPrompt {
+  color: #c5daf0;
+}
+.scrollPrompt i {
+  background: #fff3;
+}
+.scrollPrompt i:after {
+  background: white;
+}
+.dock {
+  border-color: #bfdcff55;
+  background: linear-gradient(#274a74cf, #0c2140e6);
+  box-shadow:
+    0 8px 30px #0006,
+    inset 0 1px 0 #ffffff26;
+}
+.dock button:nth-child(2) span {
+  border-color: #ffe7ad66;
+  background: radial-gradient(circle at 40% 45%, #194c85, #081939);
+}
+.dock button em,
+.quickNav,
+.access.open {
+  background: #102442f5;
+}
+.shellBar {
+  background: #071329;
+  border-color: #8bbfff22;
+}
+.immersive:not(.largeView) .shellBar {
+  background: linear-gradient(#030c1d70, transparent);
+}
+.day.immersive .shellBar {
+  background: none;
+}
+.primary:hover,
+.icon.play:hover {
+  background: #b5dcff;
+}
+.modal,
+.mini {
+  background: #0a1931;
+}
+.barActions button.sleepButton {
+  position: relative;
+  display: inline-flex;
+}
+.sleepButton.active {
+  background: #469ffa33;
+  color: var(--gold);
+}
+.day .barActions .sleepButton.active {
+  color: #08579b;
+}
+.sleepButton.active::after {
+  content: '';
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.modal:has(.sleepTimer) {
+  width: min(420px, 92vw);
+}
+.sleepTimer {
+  display: grid;
+  gap: 18px;
+}
+.sleepTimer form label,
+.sleepDuration input[type='number'] {
+  margin: 0;
+}
+.sleepChoices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.sleepChoices button,
+.sleepStatus {
+  border-radius: 14px;
+  border: 1px solid #b7d9ff24;
+  background: #19315388;
+}
+.sleepChoices button {
+  flex-direction: column;
+  padding: 17px 6px;
+  font-weight: 600;
+}
+.sleepChoices button:hover {
+  background: #254673;
+}
+.sleepStatus {
+  padding: 15px;
+  background: linear-gradient(110deg, #19467499, transparent), var(--sky);
+}
+.sleepStatus,
+.sleepDuration {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sleepTimer svg {
+  color: var(--gold);
+}
+.sleepStatus strong {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  font-size: 18px;
+}
+.sleepTimer .pill {
+  margin-left: auto;
+  padding: 0 15px;
+  flex-shrink: 0;
+}
+.sleepDuration {
+  margin-top: 9px;
+  color: var(--dim);
+}
+.sleepDuration input[type='number'] {
+  width: 106px;
+  color: var(--fg);
+}
+.musicScreen {
+  --music-header: 56px;
+}
+.musicScreen .shellBar,
+.musicScreen.immersive:not(.largeView) .shellBar {
+  height: var(--music-header);
+  background: transparent;
+  border: 0;
+}
+/* Leave the album header in the flex flow, outside the scrolling surface. */
+.musicScreen.immersive:has(.popupView) > .shellBar {
+  position: relative;
+  flex: 0 0 var(--music-header);
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+}
+.musicScreen main:has(.popupView) {
+  overflow-x: hidden;
+  scroll-timeline: --albums block;
+  scrollbar-width: none;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 clamp(22px, 4svh, 40px)
+  );
+}
+.musicScreen .popupIntro {
+  height: calc(100svh - var(--music-header));
+}
+.musicScreen .popupIntro h1 {
+  font-size: clamp(3rem, min(8vw, 14svh), 7rem);
+}
+.musicScreen .popupWrap {
+  scroll-margin-top: clamp(30px, 6svh, 64px);
+}
+.musicScreen .popupGrid + .popupGrid {
+  margin-top: 20px;
+}
+.musicScreen .popupCard b {
+  font-size: clamp(18px, 2vw, 25px);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.reduced) .musicScreen .albumHeading {
+    animation: albumIntroOut linear both;
+    animation-timeline: --albums;
+    animation-range: 6svh 32svh;
+  }
+}
+@keyframes albumIntroOut {
+  to {
+    opacity: 0;
+  }
+}
+.musicScreen .discView .dcc-head {
+  top: max(calc(var(--music-header) + 8px), var(--dcc-pad));
+}
+.musicScreen .trackEdit {
+  top: max(calc(var(--music-header) + 42px), 11%);
+}
+.musicNav {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: clamp(15px, 1.7vw, 24px);
+  align-items: center;
+  font: 500 12px Inter;
+  color: #f1f7ff;
+  -webkit-app-region: no-drag;
+  white-space: nowrap;
+}
+.musicNav b {
+  font: 800 15px Inter;
+  letter-spacing: -0.04em;
+  margin-right: 16px;
+}
+.musicNav button {
+  position: relative;
+  height: 32px;
+  opacity: 0.66;
+  gap: 2px;
+  transition: opacity 0.22s;
+}
+.musicNav
+  button:is(:hover, :focus-visible, [aria-current], [aria-expanded='true']) {
+  opacity: 1;
+}
+.musicNav button[aria-current]:after {
+  content: '';
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: #efcb89;
+  border-radius: 50%;
+  left: 50%;
+  bottom: -1px;
+  animation: dotIn 0.3s both;
+}
+@keyframes dotIn {
+  from {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+}
+.catalogue {
+  position: relative;
+}
+.catList {
+  width: 285px;
+  position: absolute;
+  top: calc(100% + 9px);
+  left: 50%;
+  translate: -50% 0;
+  max-height: 60vh;
+  overflow: auto;
+  padding: 0 8px 8px;
+  background: #081932fa;
+  border: 1px solid #adceff38;
+  border-radius: 14px;
+  box-shadow: 0 10px 48px #0006;
+  animation: rise 0.22s;
+}
+.catList > div {
+  display: flex;
+  gap: 12px;
+  padding: 7px 5px;
+  background: #081932;
+  border-bottom: 1px solid #cbe0ff26;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.catList > button {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-start;
+  width: 100%;
+  padding: 6px;
+  opacity: 0.87;
+  border-radius: 6px;
+}
+.catList > button:hover {
+  background: #2f588e70;
+}
+.catList span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 1180px) {
+  .musicNav {
+    left: 44%;
+  }
+  .musicNav b {
+    display: none;
+  }
+}
+@media (max-width: 970px) {
+  .musicNav {
+    left: 38%;
+    gap: 14px;
+  }
+  .musicScreen .barActions {
+    gap: 1px;
+  }
+}
+.app > main {
+  view-transition-name: library;
+}
+::view-transition-group(library) {
+  animation-duration: 0.38s;
+  animation-timing-function: cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+::view-transition-old(library) {
+  animation: exitLibrary 0.23s ease-in both;
+}
+::view-transition-new(library) {
+  animation: showLibrary 0.4s cubic-bezier(0.16, 0.84, 0.25, 1) both;
+}
+@keyframes exitLibrary {
+  to {
+    opacity: 0;
+    transform: translateY(-7px) scale(0.994);
+  }
+}
+@keyframes showLibrary {
+  from {
+    opacity: 0;
+    transform: translateY(13px) scale(0.992);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .musicNav button[aria-current]:after {
+    animation: none;
+  }
+}

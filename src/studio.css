@@ -1,0 +1,463 @@
+.modal {
+  --field: color-mix(in srgb, var(--dialog-surface, #112340) 68%, #05050a);
+  --field-hover: color-mix(in srgb, var(--field) 88%, var(--gold));
+  --field-line: color-mix(in srgb, var(--gold) 24%, transparent);
+}
+.modal:has(.equalizer, .spatialDesk, .outputRow) {
+  background: linear-gradient(145deg, #102846, #071426 62%);
+  border: 1px solid var(--field-line);
+  box-shadow: 0 28px 105px #0009;
+}
+.modal:has(.equalizer, .spatialDesk) {
+  width: min(810px, 94vw);
+  max-height: 94vh;
+}
+.modal:has(.outputRow) {
+  width: min(620px, 92vw);
+}
+.modal:has(.outputRow) h3 {
+  color: var(--gold);
+  letter-spacing: 0;
+  padding: 20px 0 6px;
+  font-size: 15px;
+}
+.outputRow {
+  justify-content: flex-start;
+}
+.outputRow select {
+  margin-left: auto;
+  max-width: 62%;
+}
+.outputRow svg,
+.fxLine svg {
+  color: var(--gold);
+}
+.modal .folder {
+  margin: 10px 0;
+  background: var(--field);
+  padding: 4px 14px 6px;
+  border-radius: 12px;
+}
+.modal .folder small {
+  word-break: break-word;
+}
+.modal .baseFolder .row {
+  border: 0;
+}
+.baseFolderActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 4px 0 12px;
+}
+.modal .folder .row > small {
+  margin-right: auto;
+  min-width: 0;
+}
+.baseFolderActions svg,
+.folder .row .icon:first-of-type {
+  color: var(--gold);
+}
+.modal .folder label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.modal .folder .buttons {
+  gap: 22px;
+}
+.app .toast:has(button) {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 8px 6px 16px;
+}
+.app .toast .icon {
+  color: inherit;
+  width: 25px;
+  height: 25px;
+}
+.app .toast .icon:hover {
+  background: #0002;
+}
+@supports (appearance: base-select) {
+  :is(.modal, .stageTools, .historyYear) select,
+  :is(.modal, .stageTools, .historyYear) select::picker(select) {
+    appearance: base-select;
+  }
+  :is(.modal, .stageTools, .historyYear) select {
+    display: inline-flex;
+    gap: 14px;
+    align-items: center;
+    min-width: 110px;
+    justify-content: space-between;
+    font:
+      500 13px DM,
+      sans-serif;
+    border: 1px solid var(--field-line, #acd5ff38);
+    color: var(--fg);
+    background: var(--field, #0a1b31);
+    border-radius: 11px;
+    padding: 0 13px;
+    height: 38px;
+  }
+  :is(.modal, .stageTools, .historyYear) select::picker-icon {
+    content: '';
+    height: 7px;
+    width: 7px;
+    flex: none;
+    border-right: 1.6px solid var(--gold);
+    border-bottom: 1.6px solid var(--gold);
+    transform: translateY(-2px) rotate(45deg);
+    transition: transform 0.2s;
+  }
+  :is(.modal, .stageTools, .historyYear) select:open::picker-icon {
+    transform: translateY(1px) rotate(225deg);
+  }
+  :is(.modal, .stageTools, .historyYear) select:open,
+  :is(.modal, .historyYear) select:hover {
+    border-color: var(--gold);
+    background: var(--field-hover, #17375a);
+  }
+  :is(.modal, .stageTools, .historyYear) select::picker(select) {
+    max-height: min(320px, 45vh);
+    min-width: anchor-size(width);
+    max-width: 70vw;
+    background: var(--field, #0c1e35);
+    color: white;
+    margin-block: 5px;
+    border-radius: 13px;
+    padding: 5px;
+    border: 1px solid var(--field-line, #94c8ff38);
+    box-shadow: 0 15px 45px #0008;
+  }
+  .app :is(.modal, .stageTools, .historyYear) option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    font-size: 13px;
+    border-radius: 8px;
+    background: transparent;
+    cursor: pointer;
+  }
+  .app :is(.modal, .stageTools, .historyYear) option:checked {
+    color: var(--gold);
+    background: color-mix(in srgb, var(--gold) 18%, transparent);
+  }
+  .app :is(.modal, .stageTools, .historyYear) option:hover {
+    background: var(--field-hover, #25527f);
+  }
+  .modal option:disabled {
+    opacity: 0.5;
+  }
+  .stageTools select {
+    min-width: 78px;
+  }
+  .historyYear select {
+    --field: #0b1b32;
+    --field-hover: #132e50;
+    min-width: 118px;
+    padding-inline: 13px 15px;
+    font-variant-numeric: tabular-nums;
+    font-size: 14px;
+    font-weight: 600;
+    transition:
+      background-color 160ms,
+      border-color 160ms;
+  }
+  .historyYear select:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px #85c5ff24;
+  }
+  .historyYear svg {
+    color: var(--gold);
+  }
+  .historyYear select::picker(select) {
+    margin-block: 7px;
+    box-shadow: 0 12px 30px #0007;
+  }
+  .app .historyYear option {
+    padding: 9px 11px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 550;
+  }
+  .historyYear option::checkmark {
+    order: 1;
+    margin-left: auto;
+  }
+  .app .historyYear option:focus-visible {
+    outline: 1px solid var(--gold);
+    outline-offset: -1px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    body:not(.reduced) .historyYear select:open::picker(select) {
+      animation: yearOpen 150ms ease-out;
+    }
+  }
+  @keyframes yearOpen {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+.studioLine,
+.eqTitle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.studioLine {
+  margin-top: 16px;
+}
+.eqTitle {
+  margin-right: auto;
+  flex-direction: column;
+  gap: 3px;
+  align-items: flex-start;
+}
+.eqTitle b {
+  font-size: 16px;
+}
+.eqPower {
+  height: 35px;
+  width: 35px;
+  border-radius: 50%;
+  background: #fff1;
+}
+.eqPower[aria-pressed='true'] {
+  background: var(--field-hover);
+  color: var(--gold);
+  box-shadow: inset 0 0 0 1px var(--field-line);
+}
+.eqDesk {
+  position: relative;
+  --height: clamp(135px, 24vh, 230px);
+  margin-top: 16px;
+  padding: 46px 12px 45px 44px;
+  border-radius: 16px;
+  border: 1px solid var(--field-line);
+  background: var(--field);
+  font-variant-numeric: tabular-nums;
+}
+.eqDesk.disabled .eqPlot {
+  opacity: 0.6;
+}
+.eqPlot {
+  height: var(--height);
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  position: relative;
+  background: linear-gradient(to bottom, var(--field-line) 1px, transparent 1px)
+    0 0/100% 25%;
+  border-bottom: 1px solid var(--field-line);
+}
+.eqPlot svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.eqScale {
+  position: absolute;
+  left: 13px;
+  top: 46px;
+  height: var(--height);
+  display: grid;
+  text-align: right;
+  grid-template-rows: repeat(4, 25%) 0;
+  font-size: 11px;
+  color: var(--dim);
+}
+.eqScale span {
+  transform: translateY(-8px);
+}
+.eqPlot label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.eqPlot label:before {
+  content: '';
+  background: var(--field-line);
+  width: 2px;
+  height: 100%;
+  position: absolute;
+}
+.eqPlot label output,
+.eqPlot label span {
+  position: absolute;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.eqPlot label output {
+  top: -32px;
+  color: var(--gold);
+  font-weight: 650;
+}
+.eqPlot label span {
+  bottom: -31px;
+  color: var(--dim);
+}
+.eqPlot input {
+  position: absolute;
+  appearance: none;
+  writing-mode: vertical-lr;
+  direction: rtl;
+  width: 30px;
+  height: calc(100% + 16px);
+  margin: 0;
+  background: none;
+  cursor: ns-resize;
+}
+.eqPlot input::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: white;
+  border: 3px solid var(--gold);
+  box-shadow:
+    0 0 13px var(--field-line),
+    0 1px 4px #000;
+}
+.eqPlot input:hover::-webkit-slider-thumb {
+  border-color: white;
+  background: var(--gold);
+}
+.fxLine span:nth-of-type(2) {
+  margin-left: auto;
+}
+.fxLine .slider {
+  max-width: 27%;
+}
+.fxLine output,
+.spatialParams output {
+  min-width: 36px;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+.fxLine select,
+.studioLine select {
+  min-width: 156px;
+}
+.spatialDesk {
+  margin-top: 18px;
+}
+.spatialDesk select {
+  max-width: 300px;
+}
+.spatialDesk .mixTrack {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(86px, 1fr) auto;
+  gap: 18px;
+  padding-block: 10px;
+}
+.mixTrack > button {
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+}
+.mixTrack > button:hover {
+  color: var(--gold);
+}
+.modal .row.mixTrack .slider {
+  max-width: none;
+}
+.mixTrack select {
+  width: 100%;
+  max-width: none;
+}
+.mixTrack select > button {
+  min-width: 0;
+  flex: 1;
+  justify-content: flex-start;
+}
+.mixTrack selectedcontent {
+  display: block;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mixTrack select::picker(select) {
+  max-width: min(500px, 74vw);
+}
+.mixTrack option {
+  overflow-wrap: anywhere;
+}
+.spatialBody {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  align-items: center;
+  gap: 30px;
+  margin: 16px 0 8px;
+  background: var(--field);
+  border: 1px solid var(--field-line);
+  border-radius: 17px;
+  padding: 10px 24px;
+}
+.spatialParams .row {
+  border: 0;
+}
+.spatialParams small {
+  display: block;
+  line-height: 1.55;
+  margin-top: 10px;
+}
+.spatialBody .room {
+  margin: 5px auto;
+  width: min(41vh, 100%, 316px);
+  background: radial-gradient(var(--field-hover), transparent 72%);
+  padding: 3px;
+  overflow: hidden;
+}
+.roomMap {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.spatialBody .room i {
+  background: #fff;
+  border-color: var(--gold);
+  box-shadow:
+    0 0 0 5px var(--field-line),
+    0 0 20px var(--gold);
+  pointer-events: none;
+}
+.spatialBody .room > svg:not(.roomMap) {
+  z-index: 1;
+  width: 38px;
+  height: 38px;
+  color: var(--gold);
+  background: var(--field-hover);
+  padding: 8px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.spatialBody .room small {
+  font-size: 11px;
+}
+.modal:has(.equalizer, .spatialDesk) > .modalBody > .pill:last-child {
+  margin: 19px 0 0;
+}
+@media (max-height: 680px) {
+  .modal:has(.equalizer, .spatialDesk) > .top:first-child {
+    padding-block: 12px;
+  }
+  .eqDesk {
+    --height: 138px;
+  }
+  .spatialBody .room {
+    width: min(210px, 100%);
+  }
+}

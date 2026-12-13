@@ -1,0 +1,321 @@
+.app .modal:has(.online) {
+  max-height: min(94vh, 860px);
+}
+.online {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  line-height: 1.45;
+}
+.online .platforms {
+  color: var(--dim);
+  font-size: 13px;
+}
+.online form,
+.online label,
+.savePath,
+.choiceTitle,
+.transferLine {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.online form {
+  padding: 12px 14px;
+  margin-top: 4px;
+  transition: border-color 0.2s;
+  background: var(--field);
+  border: 1px solid var(--field-line);
+  border-radius: 14px;
+}
+.online form:focus-within {
+  border-color: var(--gold);
+}
+.online form textarea {
+  resize: none;
+  line-height: 1.45;
+  font-size: 14px;
+  margin: 0;
+  padding: 3px;
+  background: none;
+  outline: none;
+  border: 0;
+  min-width: 0;
+}
+.online textarea::placeholder {
+  color: var(--dim);
+}
+.online label,
+.online summary {
+  cursor: pointer;
+}
+.online input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  flex-shrink: 0;
+}
+.online .choiceTitle,
+.transferLine {
+  justify-content: space-between;
+}
+.online .choiceTitle button,
+.savePath b,
+.linkChoices svg,
+.savePath svg {
+  color: var(--gold);
+}
+.linkChoices,
+.online [role='alert'],
+.online details {
+  max-height: min(25vh, 232px);
+  overflow: auto;
+}
+.linkChoices label,
+.savePath,
+.matchNotice,
+.transferSummary {
+  background: var(--field);
+  padding: 11px 14px;
+  border-radius: 12px;
+}
+.linkChoices label {
+  background: transparent;
+  border-radius: 8px;
+  padding-block: 8px;
+}
+.linkChoices {
+  max-height: clamp(98px, calc(94vh - 590px), 246px);
+  overscroll-behavior: contain;
+}
+.online .transferLine:has(.primary) {
+  border-top: 1px solid #ffffff1c;
+  padding-top: 16px;
+}
+.online .transferLine > small {
+  white-space: normal;
+  max-width: 53%;
+}
+.online form > svg,
+.downloadOption svg {
+  flex: none;
+  color: var(--gold);
+}
+.online .pill {
+  white-space: nowrap;
+  gap: 8px;
+  font-size: 14px;
+}
+.online form .pill,
+.savePath b {
+  border: 1px solid var(--field-line);
+  color: var(--gold);
+  background: var(--field-hover);
+  border-radius: 24px;
+  padding: 7px 14px;
+  font-weight: 600;
+  font-size: 13px;
+}
+.online .pill:not(:disabled):hover {
+  background: color-mix(in srgb, var(--gold), white 22%);
+  color: #11131a;
+}
+.online .pill:disabled {
+  opacity: 1;
+  background: color-mix(in srgb, var(--gold) 10%, transparent);
+  color: color-mix(in srgb, var(--dim) 68%, transparent);
+  border-color: transparent;
+  cursor: default;
+}
+.online .savePath,
+.downloadOptions {
+  background: transparent;
+  border-radius: 14px;
+  border: 1px solid #ffffff1c;
+}
+.online .savePath strong,
+.downloadOption b {
+  font-size: 14px;
+  font-weight: 600;
+}
+.online .savePath small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.online small {
+  color: var(--dim);
+}
+.downloadOption {
+  padding: 11px 14px;
+}
+.downloadOption + .downloadOption {
+  border-top: 1px solid #ffffff12;
+}
+.online .downloadOption input {
+  appearance: none;
+  margin-left: auto;
+  width: 36px;
+  height: 21px;
+  background: #ffffff26;
+  border-radius: 15px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.downloadOption input::after {
+  content: '';
+  display: block;
+  background: white;
+  border-radius: 50%;
+  width: 15px;
+  height: 15px;
+  margin: 3px;
+  transition: transform 0.2s;
+}
+.downloadOption input:checked {
+  background: var(--gold);
+}
+.downloadOption input:checked::after {
+  background: #10121a;
+  transform: translateX(15px);
+}
+.reviewList {
+  border-block: 1px solid var(--field-line);
+  padding: 12px 0;
+}
+.reviewList > b,
+.reviewList code {
+  color: var(--gold);
+}
+.reviewList > div {
+  max-height: 28vh;
+  overflow: auto;
+}
+.reviewList article {
+  margin-top: 10px;
+  padding: 8px 12px;
+  background: #0002;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.reviewList code,
+.transferSummary details {
+  user-select: text;
+}
+@media (max-height: 850px) {
+  .online:has(.linkChoices) {
+    gap: 8px;
+  }
+  .online:has(.linkChoices) :is(.downloadOption, .savePath, form) {
+    padding-block: 6px;
+  }
+  .online:has(.linkChoices) .transferLine {
+    padding-top: 9px;
+  }
+  .online .linkChoices {
+    max-height: clamp(88px, calc(94vh - 530px), 205px);
+  }
+}
+.linkChoices label:hover,
+.savePath:hover {
+  background: var(--field-hover);
+}
+.linkChoices label:has(:checked) {
+  background: color-mix(in srgb, var(--gold) 14%, transparent);
+}
+.linkChoices label > div,
+.savePath span,
+.transferLine > div {
+  min-width: 0;
+  flex: 1;
+}
+.linkChoices b,
+.savePath span,
+.transferLine b,
+.transferLine small {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: left;
+}
+.linkChoices small,
+.online small {
+  display: block;
+  font-size: 12px;
+}
+.online .matchNotice {
+  background: var(--field);
+  font-size: 13px;
+  padding-block: 8px;
+}
+.transferSummary {
+  display: grid;
+  gap: 7px;
+  overflow-wrap: anywhere;
+}
+.downloadProgress {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.downloadProgress > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.downloadProgress small {
+  flex: none;
+}
+.downloadProgress span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.downloadProgress progress {
+  width: 100%;
+  height: 5px;
+  margin: 2px 0 5px;
+  appearance: none;
+}
+.downloadProgress progress::-webkit-progress-bar {
+  background: #ffffff18;
+  border-radius: 5px;
+}
+.downloadProgress progress::-webkit-progress-value {
+  background: var(--gold);
+  border-radius: 5px;
+  transition: width 180ms ease;
+}
+.transferSummary .pill {
+  justify-self: start;
+}
+.online [role='alert'] {
+  color: #ffc8ba;
+  overflow-wrap: anywhere;
+}
+.progressWheel,
+.downloading svg {
+  animation: wheelSpin 1s linear infinite;
+}
+.barActions button.downloadButton {
+  display: inline-flex;
+}
+@media (max-width: 1260px) {
+  .musicScreen .musicNav {
+    left: 41%;
+  }
+  .musicScreen .musicNav b {
+    display: none;
+  }
+}
+@media (max-width: 970px) {
+  .musicScreen .musicNav {
+    left: 36%;
+  }
+  .musicScreen .musicNav button {
+    font-size: 11px;
+  }
+}
