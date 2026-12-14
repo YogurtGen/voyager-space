@@ -444,34 +444,46 @@ h1 .icon {
   margin-left: 10px;
   min-width: 102px;
 }
-.videoPanel {
+#stream {
   position: absolute;
-  inset: 0 0 53px;
-  display: grid;
-  place-content: center;
-  grid-template-columns: 100%;
-  justify-items: center;
-  gap: 10px;
-  background: #030b1a;
-  border-radius: 20px;
+  top: calc(100% + 14px);
+  width: min(100%, 362px);
+  text-align: center;
+  font-size: 14px;
+  color: var(--dim);
 }
-#ncsVideo {
-  width: 100%;
-  aspect-ratio: 16/9;
-  min-height: 200px;
-}
-#ncsVideo iframe {
+#stream iframe {
+  border-radius: 12px;
   display: block;
   width: 100%;
-  height: 100%;
+  height: 80px;
   border: 0;
 }
-.videoPanel a {
-  font-size: 15px;
+#stream a {
+  display: inline-block;
+  padding: 8px;
   color: var(--blue);
 }
-.videoPanel a:hover {
+#stream a:hover {
   text-decoration: underline;
+}
+#streamError {
+  padding: 12px 0;
+}
+#toggle[aria-busy='true'] svg {
+  display: none;
+}
+#toggle[aria-busy='true']::before {
+  content: '';
+  width: 16px;
+  height: 16px;
+  border: 2px solid #132b4850;
+  border-top-color: #132b48;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+.hero:has(#stream:not([hidden])) + .explore {
+  padding-top: max(130px, 8vw);
 }
 .track strong {
   font-size: 17px;
@@ -889,7 +901,7 @@ main {
   .gleam.two {
     animation-delay: -1s;
   }
-  .disc:hover {
+  .turntable.playing .disc {
     animation-play-state: running;
   }
 }

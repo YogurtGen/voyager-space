@@ -61,7 +61,7 @@ To uninstall, close Voyager and use **Windows Settings → Apps → Installed ap
 
 GitHub Actions publishes the download site from `docs/` on changes to the site or a GitHub release. Attach the Windows installer as `Voyager-Space-Setup-<version>-x64.exe` before publishing and mark the stable release as latest. The workflow reads GitHub's latest release once and writes the download links, version and file size into the published HTML. Drafts and prereleases are excluded. If the release has no matching installer, the buttons open the release page. To refresh manually, run **Publish download page** from Actions.
 
-The site opens videos from the official NoCopyrightSounds YouTube channel on request. These videos are not included in the desktop app.
+The spinning disc plays Spotify previews of three NoCopyrightSounds releases. The player loads only when you press Play. Each preview links to its official download page on NCS. No recordings are bundled with the website or Windows installer.
 
 ## Build on Windows x64
 

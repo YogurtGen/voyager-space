@@ -75,8 +75,8 @@
             d="M6 4.7Q6 2 8.5 3.5l12 7q2 1.5 0 3l-12 7Q6 22 6 19.3z"
           />
         </symbol>
-        <symbol id="stopVideo" viewBox="0 0 24 24">
-          <path d="m5 5 14 14M5 19 19 5" stroke-width="2.5" />
+        <symbol id="pause" viewBox="0 0 24 24">
+          <path d="M7.5 5.5v13m9-13v13" stroke-width="5" />
         </symbol>
         <symbol id="globe" viewBox="0 0 24 24">
           <circle cx="12" cy="12" r="10" />
@@ -231,25 +231,14 @@
               <svg class="icon" aria-hidden="true"><use href="#spark" /></svg>
             </div>
           </div>
-          <div class="videoPanel" hidden>
-            <div id="ncsVideo"></div>
-            <a
-              href="https://www.youtube.com/watch?v=TW9d8vYrVFQ"
-              target="_blank"
-              rel="noopener noreferrer"
-              data-id="Buka di YouTube ↗"
-              >Open on YouTube ↗</a
-            >
-          </div>
           <div class="player" hidden>
             <button id="prev" aria-label="Previous track">
               <svg class="icon" aria-hidden="true"><use href="#skip" /></svg>
             </button>
             <button
               id="toggle"
-              aria-label="Play on YouTube"
-              aria-controls="ncsVideo"
-              aria-expanded="false"
+              aria-label="Play preview"
+              aria-controls="stream"
             >
               <svg class="icon" aria-hidden="true"><use href="#play" /></svg>
             </button>
@@ -259,6 +248,24 @@
             <div aria-live="polite" class="track">
               <strong>Sky High</strong><span>Elektronomia</span>
             </div>
+          </div>
+          <div id="stream" hidden>
+            <div id="spotify"></div>
+            <p
+              id="streamError"
+              role="status"
+              hidden
+              data-id="Cuplikan tidak tersedia. Coba lagi nanti."
+            >
+              Preview unavailable. Please try again later.
+            </p>
+            <a
+              href="https://ncs.io/skyhigh"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-id="Unduh lagu di NCS ↗"
+              >Download track on NCS ↗</a
+            >
           </div>
         </div>
       </section>

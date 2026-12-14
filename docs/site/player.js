@@ -1,16 +1,29 @@
 const find = (selector) => document.querySelector(selector)
 const all = (selector) => Array.from(document.querySelectorAll(selector))
 const tracks = [
-  { id: 1, title: 'Sky High', artist: 'Elektronomia', video: 'TW9d8vYrVFQ' },
-  { id: 0, title: 'Feel Good', artist: 'Syn Cole', video: 'q1ULJ92aldE' },
+  {
+    id: 1,
+    title: 'Sky High',
+    artist: 'Elektronomia',
+    spotify: '0Id4mflvticjdKDRkyEkWZ',
+    ncs: 'skyhigh',
+  },
+  {
+    id: 0,
+    title: 'Feel Good',
+    artist: 'Syn Cole',
+    spotify: '2yWtbIBhuwJ6GHR5X5qP4O',
+    ncs: 'feelgood',
+  },
   {
     id: 3,
     title: 'Heroes Tonight',
     artist: 'Janji feat. Johnning',
-    video: '3nQNiWdeH2Q',
+    spotify: '1TayNhoH7cuNwMO8F058Ei',
+    ncs: 'ht',
   },
 ]
-const panel = find('.videoPanel')
+const panel = find('#stream')
 const toggle = find('#toggle')
 const lang = find('#lang')
 const disc = find('.disc')
@@ -20,43 +33,102 @@ const copy = all('[data-id]').map((el) => [el, el.textContent])
 const originally = all('[data-alt]').map((el) => [el, el.alt])
 const indo = () => document.documentElement.lang === 'id'
 let current = 0
+let playing = false
 function transport() {
-  const active = !panel.hidden
-  toggle
-    .querySelector('use')
-    .setAttribute('href', active ? '#stopVideo' : '#play')
-  toggle.setAttribute('aria-expanded', String(active))
-  toggle.setAttribute(
-    'aria-label',
-    active
-      ? indo()
-        ? 'Tutup video'
-        : 'Close video'
-      : indo()
-        ? 'Putar di YouTube'
-        : 'Play on YouTube',
-  )
-  toggle.title = toggle.getAttribute('aria-label')
+  find('.turntable').classList.toggle('playing', playing)
+  toggle.querySelector('use').setAttribute('href', playing ? '#pause' : '#play')
+  toggle.title = playing
+    ? indo()
+      ? 'Jeda'
+      : 'Pause'
+    : indo()
+      ? 'Putar cuplikan'
+      : 'Play preview'
+  toggle.setAttribute('aria-label', toggle.title)
 }
-function video(open) {
-  const container = find('#ncsVideo')
-  container.replaceChildren()
-  panel.hidden = !open
-  if (open) {
-    const { artist, title, video } = tracks[current]
-    const frame = document.createElement('iframe')
-    frame.title = artist + ' — ' + title + ' · NoCopyrightSounds'
-    frame.src =
-      'https://www.youtube-nocookie.com/embed/' +
-      video +
-      '?autoplay=1&playsinline=1'
-    frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'
-    frame.referrerPolicy = 'strict-origin-when-cross-origin'
-    frame.allowFullscreen = true
-    panel.querySelector('a').href = 'https://www.youtube.com/watch?v=' + video
-    container.append(frame)
+
+// Load Spotify only after a visitor requests a preview.
+let controller,
+  apiPromise,
+  pending = false,
+  playOnReady = true,
+  timer
+const uri = () => 'spotify:track:' + tracks[current].spotify
+function loadPlayer() {
+  if (!apiPromise)
+    apiPromise = new Promise((resolve, reject) => {
+      window.onSpotifyIframeApiReady = resolve
+      const script = document.createElement('script')
+      script.src = 'https://open.spotify.com/embed/iframe-api/v1'
+      script.onerror = () => {
+        apiPromise = null
+        reject(new Error('Spotify unavailable'))
+      }
+      document.head.append(script)
+    })
+  return apiPromise
+}
+function waitForPlayer() {
+  clearTimeout(timer)
+  toggle.setAttribute('aria-busy', 'true')
+  timer = setTimeout(() => {
+    toggle.removeAttribute('aria-busy')
+    if (!controller) {
+      pending = false
+      apiPromise = null
+      find('#streamError').hidden = false
+    }
+  }, 10000)
+}
+function ready() {
+  clearTimeout(timer)
+  toggle.removeAttribute('aria-busy')
+}
+async function start() {
+  if (toggle.hasAttribute('aria-busy')) return
+  if (controller) {
+    controller.togglePlay()
+    return
   }
+  if (pending) return
+  pending = true
+  panel.hidden = false
+  find('#streamError').hidden = true
+  waitForPlayer()
+  try {
+    const api = await loadPlayer()
+    if (!pending) return
+    api.createController(
+      find('#spotify'),
+      { uri: uri(), width: '100%', height: 80 },
+      (player) => {
+        controller = player
+        pending = false
+        player.addListener('ready', () => {
+          ready()
+          if (playOnReady) player.play()
+        })
+        player.addListener('playback_update', ({ data }) => {
+          if (data.playingURI && data.playingURI !== uri()) return
+          playing = !data.isPaused && data.position < data.duration
+          if (!data.isBuffering) ready()
+          transport()
+        })
+      },
+    )
+  } catch {
+    pending = false
+    ready()
+    find('#streamError').hidden = false
+  }
+}
+function changePreview() {
+  if (!controller) return
+  if (!toggle.hasAttribute('aria-busy')) playOnReady = playing
+  waitForPlayer()
+  playing = false
   transport()
+  controller.loadUri(uri())
 }
 function skip(step) {
   current = (current + step + tracks.length) % tracks.length
@@ -78,15 +150,10 @@ function skip(step) {
       ],
       { duration: 340, easing: 'ease-out' },
     )
-  if (!panel.hidden) video(true)
+  panel.querySelector('a').href = 'https://ncs.io/' + tracks[current].ncs
+  changePreview()
 }
-toggle.onclick = () => video(panel.hidden)
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !panel.hidden) {
-    video(false)
-    toggle.focus()
-  }
-})
+toggle.onclick = start
 find('#prev').onclick = () => skip(-1)
 find('#next').onclick = () => skip(1)
 find('.player').hidden = false
