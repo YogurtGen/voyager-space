@@ -6,6 +6,7 @@ for (const channel of [
   'scan',
   'lrc',
   'online',
+  'update',
   'destination',
   'libraryBase',
   'openFolder',
@@ -30,6 +31,7 @@ for (const channel of [
   'progress',
   'fullscreen',
   'transfer',
+  'updateProgress',
 ]) {
   api['on' + channel] = (fn) => {
     const listener = (_, data) => fn(data)

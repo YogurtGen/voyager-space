@@ -411,7 +411,56 @@ async function lyrics(song, signal = new AbortController().signal) {
     }
 }
 
-function createDownloads({ bin, progress, hash, cacheCover }) {
+function reviewCandidates(song, entries, soundcloud) {
+  const wanted = norm(baseTitle(song.title)),
+    artist = norm(mainArtist(song.artist))
+  const candidates = []
+  if (!wanted) return candidates
+  for (const v of entries) {
+    if (
+      !v ||
+      v.is_live ||
+      ['private', 'premium_only', 'subscriber_only'].includes(v.availability)
+    )
+      continue
+    const title = clean(v.title),
+      channel = clean(v.channel || v.uploader || v.artist)
+    if (!norm(title).includes(wanted)) continue
+    let url
+    if (soundcloud) {
+      try {
+        const link = parseLink(v.webpage_url || v.url)
+        if (link.source !== 'SoundCloud' || link.kind !== 'track') continue
+        url = link.url
+      } catch {
+        continue
+      }
+    } else {
+      if (!/^[\w-]{11}$/.test(v.id)) continue
+      url = 'https://www.youtube.com/watch?v=' + v.id
+    }
+    const duration = Number(v.duration) || 0
+    const score =
+      (norm(channel).replace(/topic$/, '') === artist
+        ? 8
+        : norm(title).includes(artist)
+          ? 5
+          : 0) +
+      (norm(title) === wanted ? 3 : 0) +
+      (duration && durationOK(song, duration) ? 4 : 0)
+    candidates.push({
+      title,
+      channel,
+      url,
+      duration,
+      score,
+      source: soundcloud ? 'SoundCloud' : 'YouTube',
+    })
+  }
+  return candidates.sort((a, b) => b.score - a.score)
+}
+function createDownloads({ bin, progress, hash, cacheCover, openExternal }) {
+  const reviews = new Map()
   const items = new Map()
   let active,
     seq = 0
@@ -576,6 +625,7 @@ function createDownloads({ bin, progress, hash, cacheCover }) {
   }
   async function inspect(links, signal) {
     items.clear()
+    reviews.clear()
     const seen = new Set(),
       choices = [],
       errors = []
@@ -649,6 +699,7 @@ function createDownloads({ bin, progress, hash, cacheCover }) {
         writing.delete(url)
       }
     }
+    if (song.approved) return save(song.approved)
     if (song.url) return save(song.url)
     const tried = new Set()
     let problem
@@ -660,9 +711,9 @@ function createDownloads({ bin, progress, hash, cacheCover }) {
       'ytsearch12:' + song.artist + ' ' + song.title + ' audio',
       'ytsearch12:' + mainArtist(song.artist) + ' ' + baseTitle(song.title),
     ])
-    let candidate,
-      searched = false
-    for (const search of queries) {
+    const choices = new Map()
+    let searched = false
+    for (const search of batch.match ? queries : []) {
       if (tried.size >= 3) break
       signal.throwIfAborted()
       stage('search')
@@ -678,17 +729,8 @@ function createDownloads({ bin, progress, hash, cacheCover }) {
       }
       const entries = results.entries || [results]
       const matches = rankedMatches(song, entries)
-      for (const v of entries) {
-        if (candidate || !v || !/^[\w-]{11}$/.test(v.id) || matches.includes(v))
-          continue
-        if (!norm(v.title).includes(norm(baseTitle(song.title)))) continue
-        candidate = {
-          title: clean(v.title),
-          channel: clean(v.channel || v.artist || v.uploader),
-          duration: Number(v.duration) || 0,
-          url: 'https://www.youtube.com/watch?v=' + v.id,
-        }
-      }
+      for (const hit of reviewCandidates(song, entries, false))
+        choices.set(hit.url, hit)
       for (const hit of matches) {
         if (tried.has(hit.id)) continue
         tried.add(hit.id)
@@ -708,18 +750,41 @@ function createDownloads({ bin, progress, hash, cacheCover }) {
           )
             throw e
           problem = e.message
-          if (tried.size >= 3 && problem === 'match') break
-          if (tried.size >= 3) fail(problem === 'private' ? 'source' : problem)
+          if (tried.size >= 3) break
         }
       }
     }
-    if (searched && (!tried.size || problem === 'match')) {
+    const candidates = [...choices.values()]
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 3)
+    if (batch.soundcloud) {
+      stage('soundcloud')
+      try {
+        const results = await yt('scsearch8:' + query, signal)
+        searched = true
+        // A SoundCloud display name alone cannot authenticate the uploader.
+        candidates.push(
+          ...reviewCandidates(song, results.entries || [], true).slice(0, 3),
+        )
+      } catch (e) {
+        signal.throwIfAborted()
+        problem ??= e.message
+      }
+    }
+    if (searched && (!tried.size || problem === 'match' || candidates.length)) {
+      candidates.sort((a, b) => b.score - a.score)
       throw Object.assign(new Error('review'), {
         review: {
           title: song.title,
           artist: song.artist,
           duration: song.duration,
-          candidate,
+          candidate: candidates[0],
+          candidates,
+          search:
+            (batch.soundcloud
+              ? 'https://soundcloud.com/search/sounds?q='
+              : 'https://www.youtube.com/results?search_query=') +
+            encodeURIComponent(query),
         },
       })
     }
@@ -914,7 +979,15 @@ function createDownloads({ bin, progress, hash, cacheCover }) {
         .catch(() => {})
     }
   }
-  async function download(keys, folder, withLyrics, signal, lookup) {
+  async function download(
+    keys,
+    folder,
+    withLyrics,
+    signal,
+    lookup,
+    options,
+    approved,
+  ) {
     const result = {
       saved: 0,
       existing: 0,
@@ -941,30 +1014,39 @@ function createDownloads({ bin, progress, hash, cacheCover }) {
       withLyrics,
       lookup,
       files,
+      match: options.match,
+      soundcloud: options.soundcloud,
       writing: new Map(),
     }
     for (const key of new Set(keys)) {
       if (signal.aborted) break
       const item = items.get(key)
       if (!item) fail('empty')
-      const ids = []
-      let cover
+      const group = approved?.get(key)?.group || { ids: [] }
+      const ids = group.ids
+      const previous = ids.filter(Boolean)
+      let cover = group.cover
       try {
         progress({ title: item.title })
-        const list = item.tracks ? item : (await resolve(item, signal))[0]
+        const list = approved
+          ? { tracks: approved.get(key).songs }
+          : item.tracks
+            ? item
+            : (await resolve(item, signal))[0]
         if (!list?.tracks?.length) fail('empty')
         const art =
-          item.kind !== 'track' && cacheCover
+          !approved && item.kind !== 'track' && cacheCover
             ? fetchImage(list.image, signal)
                 .then((image) => image && cacheCover(image))
                 .catch(() => undefined)
             : undefined
         const jobs = new Map()
         for (const [index, song] of list.tracks.entries()) {
-          const identity = song.url || song.spotifyId || JSON.stringify(song)
+          const identity =
+            song.reviewKey || song.url || song.spotifyId || JSON.stringify(song)
           if (!jobs.has(identity))
             jobs.set(identity, { song, identity, positions: [] })
-          jobs.get(identity).positions.push(index)
+          jobs.get(identity).positions.push(...(song.positions || [index]))
         }
         // Keep playlist positions independent of download completion order.
         const pending = jobs.values()
@@ -974,7 +1056,9 @@ function createDownloads({ bin, progress, hash, cacheCover }) {
           progress({
             title: item.title,
             completed,
-            total: list.tracks.length,
+            total: approved
+              ? list.tracks.reduce((total, s) => total + s.positions.length, 0)
+              : list.tracks.length,
             saved: result.saved,
             tasks: [...tasks.values()],
           })
@@ -1010,6 +1094,7 @@ function createDownloads({ bin, progress, hash, cacheCover }) {
                 if (!song.url) job.source = { title: row.title, url: row.url }
               }
               for (const i of positions) ids[i] = done.get(identity)
+              if (song.reviewKey) reviews.delete(song.reviewKey)
             } catch (e) {
               if (signal.aborted) break
               if (e.review) job.review = e.review
@@ -1025,27 +1110,42 @@ function createDownloads({ bin, progress, hash, cacheCover }) {
           Array.from({ length: Math.min(3, jobs.size) }, worker),
         )
         for (const job of jobs.values()) {
-          if (job.review) result.review.push(job.review)
+          if (job.review) {
+            const row = { ...job.review, key: ++seq }
+            reviews.set(row.key, {
+              key,
+              row,
+              group,
+              song: job.song,
+              positions: job.positions,
+            })
+            result.review.push(row)
+          }
           if (job.source) result.sources.push(job.source)
           if (job.error) result.errors.push(job.error)
         }
-        cover = await art
+        if (!approved) group.cover = cover = await art
       } catch (e) {
         if (!signal.aborted)
           result.errors.push({ title: item.title, reason: e.message })
       }
       const ordered = ids.filter(Boolean)
-      if (ordered.length && item.kind !== 'track')
+      if (ordered.length > previous.length && item.kind !== 'track') {
+        group.id ??= 'download-' + hash(item.url + ':' + ordered.join(','))
         result.lists.push({
-          id: 'download-' + hash(item.url + ':' + ordered.join(',')),
+          id: group.id,
+          ...(approved && previous.length ? { previous } : {}),
           title: item.title,
           ...(cover ? { cover } : {}),
           ids: ordered,
         })
+      }
     }
+    if (approved) result.review = [...reviews.values()].map((v) => v.row)
     return { ...result, canceled: signal.aborted }
   }
   return {
+    busy: () => !!active,
     cancel: () => active?.abort(),
     async perform(action, args) {
       if (active) return { error: 'busy' }
@@ -1053,6 +1153,46 @@ function createDownloads({ bin, progress, hash, cacheCover }) {
       try {
         const signal = active.signal
         if (action === 'inspect') return await inspect(args.links, signal)
+        if (action === 'openReview') {
+          const row = reviews.get(args.key)?.row
+          const url =
+            args.index === -1 ? row?.search : row?.candidates[args.index]?.url
+          if (!url) fail('link')
+          await openExternal(url)
+          return { opened: true }
+        }
+        if (action === 'approve') {
+          if (!Array.isArray(args.picks) || !args.picks.length) fail('empty')
+          const approved = new Map(),
+            seen = new Set()
+
+          for (const { key, index } of args.picks) {
+            const entry = reviews.get(key)
+            const choice = entry?.row.candidates[index]
+            if (!choice?.url || seen.has(key)) fail('link')
+            seen.add(key)
+            if (!approved.has(entry.key))
+              approved.set(entry.key, { group: entry.group, songs: [] })
+            approved
+              .get(entry.key)
+              .songs.push({
+                ...entry.song,
+                positions: entry.positions,
+                reviewKey: key,
+                approved: choice.url,
+                duration: choice.duration,
+              })
+          }
+          return await download(
+            [...approved.keys()],
+            args.folder,
+            args.lyrics,
+            signal,
+            args.lookup,
+            args,
+            approved,
+          )
+        }
         if (action === 'download') {
           if (
             !Array.isArray(args.keys) ||
@@ -1062,17 +1202,20 @@ function createDownloads({ bin, progress, hash, cacheCover }) {
             fail('empty')
           if (
             !args.match &&
+            !args.soundcloud &&
             args.keys.some((k) =>
               ['Apple Music', 'Spotify'].includes(items.get(k).source),
             )
           )
             fail('match')
+          reviews.clear()
           return await download(
             args.keys,
             args.folder,
             args.lyrics,
             signal,
             args.lookup,
+            args,
           )
         }
         if (action === 'lyrics')
@@ -1093,5 +1236,6 @@ module.exports = {
   extractInfo,
   matchSong,
   rankedMatches,
+  reviewCandidates,
   lyrics,
 }

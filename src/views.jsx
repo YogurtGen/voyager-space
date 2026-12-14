@@ -310,6 +310,9 @@ export function Dock({
                 else if (nav[id]) route(id)
                 else setModal(id)
               }}
+              onPointerDown={(e) => {
+                if (e.button === 0) e.preventDefault()
+              }}
               onFocus={() => set(i)}
               onMouseMove={(e) => {
                 const r = e.currentTarget.getBoundingClientRect()
@@ -368,6 +371,63 @@ export function Gallery({ items, t, choose, launch, grid }) {
   )
 }
 
+// Bound decoder work and reuse recent posters across view changes.
+const posters = new Map()
+const unavailable =
+  'data:image/svg+xml,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400"><rect width="600" height="400" fill="#102442"/><path d="M280 170L330 200L280 230Z" fill="#acd5ff"/></svg>',
+  )
+async function poster(item, signal) {
+  const video = document.createElement('video')
+  video.muted = true
+  video.preload = 'metadata'
+  try {
+    const frame = await new Promise((resolve) => {
+      const stop = () => done(false)
+      function done(ok) {
+        clearTimeout(timer)
+        signal.removeEventListener('abort', stop)
+        resolve(ok)
+      }
+      const timer = setTimeout(stop, 4000)
+      signal.addEventListener('abort', stop, { once: true })
+      video.onerror = stop
+      video.onloadedmetadata = () => {
+        video.currentTime = Math.min(
+          2,
+          Number.isFinite(video.duration) ? video.duration * 0.12 : 1,
+        )
+      }
+      video.onseeked = () => done(true)
+      video.src = item.src
+    })
+    if (!frame || !video.videoWidth || signal.aborted) return
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.min(video.videoWidth, 720)
+    canvas.height = Math.min(
+      1080,
+      (canvas.width * video.videoHeight) / video.videoWidth,
+    )
+    canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height)
+    const blob = await new Promise((resolve) =>
+      canvas.toBlob(resolve, 'image/jpeg', 0.84),
+    )
+    if (!blob || signal.aborted) return
+    return await new Promise((resolve) => {
+      const reader = new FileReader()
+      reader.onloadend = () => resolve(reader.result)
+      reader.readAsDataURL(blob)
+    })
+  } catch {
+    return null
+  } finally {
+    video.onerror = video.onloadedmetadata = video.onseeked = null
+    video.removeAttribute('src')
+    video.load()
+  }
+}
+
 export function VideoView({
   t,
   launch,
@@ -381,65 +441,42 @@ export function VideoView({
   const ref = useRef()
   ref.current = (item) =>
     launch(videoList.find((v) => v.id === item.id) || item)
-  const [thumbs, set] = useState({})
+
   const key = videoList
     .slice(0, shown)
-    .map((z) => z.id + z.title + z.cover + z.artist + z.tags?.join())
+    .map(
+      (z) =>
+        z.id +
+        z.src +
+        z.mtime +
+        z.size +
+        z.title +
+        z.cover +
+        z.artist +
+        z.tags?.join(),
+    )
     .join('|')
-  useEffect(() => {
-    let stop = false
-    const art = {}
-    const get = async () => {
-      for (const v of videoList.slice(0, shown)) {
-        if (stop) return
-        if (artwork(v) || thumbs[v.id]) continue
-        const video = document.createElement('video')
-        video.muted = true
-        video.src = v.src
-        await new Promise((resolve) => {
-          const done = () => {
-            clearTimeout(timer)
-            resolve()
-          }
-          const timer = setTimeout(done, 2000)
-          video.onloadedmetadata = () => {
-            video.currentTime = Math.min(2, (video.duration || 1) * 0.12)
-          }
-          video.onseeked = done
-          video.onerror = done
-        })
-        if (video.videoWidth) {
-          const canvas = document.createElement('canvas')
-          canvas.width = 720
-          canvas.height = Math.min(
-            1080,
-            (720 * video.videoHeight) / video.videoWidth,
-          )
-          canvas
-            .getContext('2d')
-            .drawImage(video, 0, 0, canvas.width, canvas.height)
-          art[v.id] = canvas.toDataURL('image/jpeg', 0.88)
-        }
-        video.removeAttribute('src')
-        video.load()
-      }
-      if (!stop && Object.keys(art).length) set((old) => ({ ...old, ...art }))
-    }
-    get()
-    return () => {
-      stop = true
-    }
-  }, [key])
   const label = t('Video', 'Video')
   const data = useMemo(
     () =>
       videoList.slice(0, shown).map((z, i) => {
-        const src = artwork(z) || thumbs[z.id] || mediaImage(z)
+        const cacheKey = z.src + ':' + (z.mtime || z.size || '')
+        const src = artwork(z) || posters.get(cacheKey)
+        let resolve
+        const preview = src
+          ? null
+          : new Promise((done) => {
+              resolve = done
+            })
         const text = [sub(z), ...(z.tags || [])].join(' · ')
         return {
           ...z,
           src,
           image: src,
+          preview,
+          resolve,
+          cacheKey,
+          original: z,
           alt: z.title,
           caption: text,
           meta: text,
@@ -447,8 +484,26 @@ export function VideoView({
           open: () => ref.current(z),
         }
       }),
-    [key, thumbs, label],
+    [key, label],
   )
+  useEffect(() => {
+    const controller = new AbortController()
+    const pending = data.filter((v) => v.preview).values()
+    async function worker() {
+      for (const v of pending) {
+        const src = await poster(v.original, controller.signal)
+        if (controller.signal.aborted) return
+        if (src) {
+          posters.set(v.cacheKey, src)
+          if (posters.size > 72) posters.delete(posters.keys().next().value)
+        }
+        v.resolve(src || unavailable)
+      }
+    }
+    worker()
+    worker()
+    return () => controller.abort()
+  }, [data])
   const [idx, select] = useState(0)
   return (
     <div className={arc ? 'arcView' : 'warpView'}>

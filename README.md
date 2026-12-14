@@ -13,7 +13,7 @@
 
 ## First launch
 
-1. Open the [latest release](https://github.com/YogurtGen/voyager-space/releases/latest) and run the Windows x64 Setup executable. If an earlier version is installed, close Voyager and uninstall it first. Your media and local profile stay in place. Use **Browse** to select an empty folder you can write to, then click **Install**. The installer is unsigned. You can check its SHA-256 against the release notes.
+1. Open the [latest release](https://github.com/YogurtGen/voyager-space/releases/latest) and run the Windows x64 Setup executable. For an upgrade to 0.1.2 or later, close Voyager and run Setup over the existing installation. Setup detects the registered folder and keeps your library, profile and Vault. For a first install, use **Browse** to select an empty writable folder, then click **Install**. The installer is unsigned. You can check its SHA-256 against the release notes.
 2. Open **Voyager Space** from the Start menu. Choose **Music**, **Videos** or **Photos**, then **Add folder**. The media shown in these screenshots is for demonstration and is excluded from Setup.
 3. Pick a folder you already use or copy files to **Documents → Voyager Space → Music, Video or Photo**. Voyager detects new files while it is open. **Refresh library** starts a manual scan.
 
@@ -51,9 +51,11 @@ English is the default. Switch to Bahasa Indonesia in **Settings → Language**.
 
 Playback, saved lyrics, playlists and history work offline. Library edits are stored in the local profile. Online operations send the relevant link or track information to the selected service.
 
-- **Music imports** can use YouTube, YouTube Music and SoundCloud links. Spotify and Apple Music links supply public metadata only. With your permission, Voyager searches YouTube Music and YouTube for a matching recording. Matching can be imperfect. Uncertain results are skipped and listed under **Needs review**.
+- **Music imports** can use YouTube, YouTube Music and SoundCloud links. Spotify and Apple Music links supply public metadata only. With your permission, Voyager searches YouTube Music and YouTube for a matching recording. Matching can be imperfect. Enable SoundCloud as a fallback or search it alone. **Needs review** lets you open candidate links, compare uploaders and durations, then explicitly select which recordings to save.
 - **Metadata and lyrics** can use iTunes for artwork and track details and LRCLIB for lyrics. Both options are enabled by default in the download dialog and can be turned off. Availability varies by track and service. Only save media you have permission to download.
 - **Voyager Vault** is experimental. Keep a separate backup and store your recovery key safely. **Encrypt a copy** keeps the original. **Move to Vault** moves it to the Recycle Bin after verification. Resetting the Vault permanently deletes its encrypted videos.
+
+Starting in 0.1.2 the Windows app checks GitHub Releases at startup. Choose **Later**, **Remind me in 7 days**, or **Update**. You can also check manually in Settings. Voyager verifies the installer size and SHA-256 against GitHub before opening Setup. Finish the installation in the wizard.
 
 To uninstall, close Voyager and use **Windows Settings → Apps → Installed apps → Voyager Space**. Your media, profile and Vault remain on the computer.
 

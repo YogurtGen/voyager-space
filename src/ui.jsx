@@ -101,6 +101,8 @@ import { Equalizer, OrbitRoom, useOutput } from './studio'
 import { PhotoEditor, pdfImages, exportPDF } from './photo.jsx'
 import { Panorama } from './panorama.jsx'
 import './vault.css'
+import { createTrail } from './shuffle.cjs'
+import { useUpdates } from './updates.jsx'
 import { Online } from './online.jsx'
 import { Visual } from './visualizer.jsx'
 import { Listening, useCoverTone } from './listening.jsx'
@@ -438,6 +440,10 @@ function App() {
     ),
     [loopMode, setLoopMode] = stored('repeat', 0),
     [random, shuffle] = stored('shuffle', false)
+  const trail = M(createTrail, [])
+  E(() => {
+    trail.clear()
+  }, [random, trail])
   const [sound, setSound] = stored('audio', initialSound),
     [comp, setComp] = S([]),
     [queue, setQ] = S([]),
@@ -467,6 +473,11 @@ function App() {
     [artistFilter, setArtist] = S(''),
     [tagFilter, setTag] = S(''),
     [compact, compactSet] = stored('compact', false)
+  const updates = useUpdates(
+    t,
+    full || (modal && modal !== 'settings'),
+    transfer,
+  )
   const m = R(),
     clickDelay = R(),
     track = R(null),
@@ -706,6 +717,9 @@ function App() {
     }
     if (!z) return
     const list = items.filter((v) => ['song', 'video'].includes(v.type))
+    if (random && queue[idx] && list.some((item) => item.id === queue[idx].id))
+      trail.selected(queue, idx)
+    else trail.clear()
     queueSource.current = sourceId
     setQ(list)
     setIdx(
@@ -837,11 +851,10 @@ function App() {
       return
     }
     if (end && idx === list.length - 1 && !loopMode && !random) return
-    const i =
-      random && list.length > 1
-        ? (idx + 1 + Math.floor(Math.random() * (list.length - 1))) %
-          list.length
-        : (idx + n + list.length) % list.length
+    const i = random
+      ? trail.step(list, idx, n)
+      : (idx + n + list.length) % list.length
+    if (random && n < 0 && i === idx) return jump(0)
     setQ(list)
     setIdx(i)
     openSource(list[i])
@@ -922,6 +935,7 @@ function App() {
       m.current.removeAttribute('src')
       m.current.load()
       clearComp()
+      trail.clear()
       setQ([])
       setIdx(0)
       setBig(false)
@@ -1333,6 +1347,7 @@ function App() {
     if (page === 'space') launch(lib.songCollection(song, songs))
     else if (!playing && (!queue.length || x?.id !== song.id)) {
       queueSource.current = null
+      trail.clear()
       setQ(lib.songCollection(song, songs).items)
       setIdx(0)
       openSource(song, 0, false)
@@ -2763,10 +2778,22 @@ function App() {
             setLists((old) => [
               ...old.map((v) => {
                 const updated = result.lists.find((l) => l.id === v.id)
+                if (updated?.previous) {
+                  const unchanged =
+                    updated.previous.join(',') === v.ids.join(',')
+                  const added = updated.ids.filter(
+                    (id) =>
+                      !updated.previous.includes(id) && !v.ids.includes(id),
+                  )
+                  return {
+                    ...v,
+                    ids: unchanged ? updated.ids : [...v.ids, ...added],
+                  }
+                }
                 return updated?.cover ? { ...v, cover: updated.cover } : v
               }),
               ...result.lists.filter(
-                (list) => !old.some((v) => v.id === list.id),
+                (list) => !list.previous && !old.some((v) => v.id === list.id),
               ),
             ])
           if (result.saved || result.existing) await rescan()
@@ -2835,6 +2862,7 @@ function App() {
             </select>
           </div>
           {outputRow}
+          {updates.settings}
           <h3>{t('Library folders', 'Folder koleksi')}</h3>
           <div className="folder baseFolder">
             <div className="row">
@@ -2942,6 +2970,7 @@ function App() {
                   clearComp()
                   m.current.removeAttribute('src')
                   m.current.load()
+                  trail.clear()
                   setQ([])
                   setIdx(0)
                   setBig(false)
@@ -3456,6 +3485,7 @@ function App() {
                 m.current.load()
                 track.current = null
                 clearComp()
+                trail.clear()
                 setQ([])
                 setIdx(0)
               } else if (queue.some((z) => z.id === moved)) {
@@ -3476,6 +3506,7 @@ function App() {
           }}
         />
       )}
+      {updates.notification}
       {(notice ||
         (scanning && !manualRefresh.current && cfg.showIndex !== false)) &&
         modal !== 'vault' && (

@@ -229,7 +229,8 @@ test(
       proc.stdout = new PassThrough()
       proc.stderr = new PassThrough()
       const music = args.at(-1).startsWith('https://music.youtube.com/search?')
-      const search = music || args.at(-1).startsWith('ytsearch')
+      const sc = args.at(-1).startsWith('scsearch')
+      const search = sc || music || args.at(-1).startsWith('ytsearch')
       const hit = {
         title: 'Echoes',
         channel: 'Vela - Topic',
@@ -268,8 +269,17 @@ test(
           JSON.stringify(
             search
               ? {
-                  entries:
-                    song.title === '4Me 4Me'
+                  entries: sc
+                    ? [
+                        {
+                          title: song.title,
+                          uploader: song.subtitle,
+                          duration: 1,
+                          webpage_url:
+                            'https://soundcloud.com/test-user/test-track',
+                        },
+                      ]
+                    : song.title === '4Me 4Me'
                       ? [
                           {
                             title: '4Me 4Me - Malcolm Todd (Music Video)',
@@ -295,6 +305,7 @@ test(
     const service = require('../src/downloads.cjs').createDownloads({
       bin: path.resolve('vendor'),
       progress() {},
+      openExternal: (url) => attempts.push('open:' + url),
       async cacheCover(bytes) {
         return bytes.equals(fs.readFileSync('assets/cover2.jpg'))
           ? '/cover/playlist'
@@ -366,5 +377,45 @@ test(
     )
     assert.deepEqual(skipped.errors, [])
     assert.ok(attempts.every((q) => !q.includes('watch?')))
+    attempts.length = 0
+    const request = {
+      ...args,
+      match: false,
+      soundcloud: true,
+      lyrics: false,
+      keys: [inspected.choices[0].key],
+    }
+    const held = await service.perform('download', request)
+    assert.equal(held.saved, 0)
+    assert.equal(attempts.length, 1)
+    assert.match(attempts[0], /^scsearch/)
+    const key = held.review[0].key
+    assert.equal(
+      (
+        await service.perform('approve', {
+          ...request,
+          picks: [{ key, index: 99 }],
+        })
+      ).error,
+      'link',
+    )
+    const pick = { key, index: 0, url: 'https://example.com' }
+    await service.perform('openReview', pick)
+    assert.equal(
+      attempts.at(-1),
+      'open:https://soundcloud.com/test-user/test-track',
+    )
+    const saved = await service.perform('approve', {
+      ...request,
+      picks: [pick],
+    })
+    assert.equal(saved.saved, 1, JSON.stringify(saved))
+    assert.equal(saved.review.length, 0)
+    assert.equal(saved.lists.length, 1)
+    assert.equal(attempts.at(-1), 'https://soundcloud.com/test-user/test-track')
+    assert.equal(
+      (await service.perform('approve', { ...request, picks: [pick] })).error,
+      'link',
+    )
   },
 )

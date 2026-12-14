@@ -181,8 +181,8 @@ const aR = `
     vec2 cell = floor(clamp(vUv, 0.0, 0.999) * grid);
     vec2 cellCenterUv = coverUv((cell + 0.5) / grid, cardAsp, uImgAspect);
 
-    vec3 texCol = uLoaded > 0.5 ? texture2D(uTex, sampleUv).rgb : vec3(0.05);
-    vec3 cellCol = uLoaded > 0.5 ? texture2D(uTex, cellCenterUv).rgb : vec3(0.05);
+    vec3 texCol = uLoaded > 0.0 ? texture2D(uTex, sampleUv).rgb : vec3(0.05);
+    vec3 cellCol = uLoaded > 0.0 ? texture2D(uTex, cellCenterUv).rgb : vec3(0.05);
 
     float thresh = hash(cell + uSeed) * 0.92 + 0.04;
     vec3 col;
@@ -196,7 +196,7 @@ const aR = `
     }
 
     col *= 1.0 + 0.08 * uHover;
-    gl_FragColor = vec4(col, alpha);
+    gl_FragColor = vec4(mix(vec3(0.035,0.08,0.15), col, uLoaded), alpha);
   }
 `,
   lR = `
@@ -508,6 +508,7 @@ function cR({
         re.load(
           Xt.src,
           (le) => {
+            if (ri) { le.dispose(); return; }
             ((le.minFilter = Pn),
               (le.magFilter = Pn),
               (le.generateMipmaps = !1),
@@ -517,7 +518,7 @@ function cR({
             for (const cn of St)
               cn.expIdx === oe &&
                 ((cn.mat.uniforms.uTex.value = le),
-                (cn.mat.uniforms.uLoaded.value = 1),
+                (cn.loadedAt = performance.now()),
                 (cn.mat.uniforms.uImgAspect.value = b[oe]));
           },
           void 0,
@@ -733,6 +734,7 @@ function cR({
                 Qt >= 1 && ((P.introDone = !0), (P.wasVisible = !0)));
             } else ((P.introDone = !0), (P.wasVisible = !1), (P.revVal = 0));
             const Ft = P.mat.uniforms;
+            if(P.loadedAt) Ft.uLoaded.value=Math.min(1,(performance.now()-P.loadedAt)/240);
             ((Ft.uX.value = st),
               (Ft.uS.value = P.scaleVal),
               (Ft.uGrid.value = B),

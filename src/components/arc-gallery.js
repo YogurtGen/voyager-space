@@ -165,7 +165,7 @@ function fh({
           return (
             (H.crossOrigin = "anonymous"),
             (H.decoding = "async"),
-            (H.src = O.image),
+            (O.preview ? O.preview.then(src=>{ if(!D) H.src=src }) : H.src=O.image),
             H
           );
         }),

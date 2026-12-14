@@ -18,6 +18,8 @@ VIAddVersionKey "FileVersion" "${APP_VERSION}"
 VIAddVersionKey "LegalCopyright" "Voyager Space contributors"
 
 !insertmacro MUI_PAGE_WELCOME
+Var PreviousDir
+!define MUI_PAGE_CUSTOMFUNCTION_PRE DirectoryPage
 !define MUI_PAGE_CUSTOMFUNCTION_LEAVE CheckDir
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
@@ -31,8 +33,6 @@ VIAddVersionKey "LegalCopyright" "Voyager Space contributors"
 
 LangString NotEmpty ${LANG_ENGLISH} "Choose an empty folder for Voyager Space."
 LangString NotEmpty ${LANG_INDONESIAN} "Pilih folder kosong untuk Voyager Space."
-LangString AlreadyInstalled ${LANG_ENGLISH} "Uninstall the existing copy of Voyager Space first."
-LangString AlreadyInstalled ${LANG_INDONESIAN} "Hapus instalasi Voyager Space yang lama terlebih dahulu."
 LangString CloseApp ${LANG_ENGLISH} "Close Voyager Space and try again."
 LangString CloseApp ${LANG_INDONESIAN} "Tutup Voyager Space dan coba lagi."
 
@@ -43,9 +43,19 @@ Function .onInit
     MessageBox MB_OK|MB_ICONSTOP "Windows x64 required." /SD IDOK
     Abort
   ${EndIf}
-  ReadRegStr $0 HKCU "${KEY}" "InstallLocation"
-  ${If} $0 != ""
-    MessageBox MB_OK|MB_ICONSTOP "$(AlreadyInstalled)" /SD IDOK
+  ReadRegStr $PreviousDir HKCU "${KEY}" "InstallLocation"
+  ${If} $PreviousDir != ""
+  ${AndIf} ${FileExists} "$PreviousDir\${APP}.exe"
+  ${AndIf} ${FileExists} "$PreviousDir\resources\app\package.json"
+  ${AndIf} ${FileExists} "$PreviousDir\Uninstall.exe"
+    StrCpy $INSTDIR $PreviousDir
+  ${Else}
+    StrCpy $PreviousDir ""
+  ${EndIf}
+FunctionEnd
+
+Function DirectoryPage
+  ${If} $PreviousDir != ""
     Abort
   ${EndIf}
 FunctionEnd
@@ -68,7 +78,20 @@ Function CheckDir
 FunctionEnd
 
 Section "Voyager Space"
-  Call CheckDir
+  ${If} $PreviousDir != ""
+    StrCpy $INSTDIR $PreviousDir
+    retry:
+    ClearErrors
+    FileOpen $0 "$INSTDIR\${APP}.exe" a
+    ${If} ${Errors}
+      MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(CloseApp)" /SD IDCANCEL IDRETRY retry
+      Abort
+    ${EndIf}
+    FileClose $0
+  ${Else}
+    Call CheckDir
+  ${EndIf}
+  SetOverwrite on
   SetOutPath "$INSTDIR"
   File /r "${PAYLOAD}\*"
   WriteUninstaller "$INSTDIR\Uninstall.exe"

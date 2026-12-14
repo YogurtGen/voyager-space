@@ -1,0 +1,117 @@
+.updateSettings small {
+  display: block;
+  color: var(--dim);
+  margin-top: 4px;
+  font-size: 12px;
+}
+.app .releaseNote {
+  position: fixed;
+  right: 20px;
+  bottom: calc(var(--foot, 84px) + 18px);
+  width: min(374px, calc(100vw - 40px));
+  z-index: 85;
+  background:
+    radial-gradient(ellipse at 0% 0%, #234c74 0%, transparent 70%),
+    linear-gradient(135deg, #101f37, #081322);
+  color: #f7fbff;
+  border: 1px solid #98ccff45;
+  border-radius: 20px;
+  box-shadow:
+    0 15px 50px #0006,
+    inset 0 1px #ffffff0d;
+  padding: 19px;
+  animation: releaseEnter 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+  -webkit-app-region: no-drag;
+}
+.app .releaseNote.leaving {
+  animation: releaseExit 0.2s ease-in both;
+  pointer-events: none;
+}
+.releaseHeading,
+.releaseActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.releaseHeading span {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: #9edaff1c;
+  color: #a7daff;
+  box-shadow: inset 0 0 0 1px #acdfff24;
+}
+.releaseHeading strong {
+  font-size: 17px;
+  font-weight: 700;
+}
+.releaseHeading small {
+  display: block;
+  margin-top: 3px;
+  color: #bcd8f2;
+  font-size: 12px;
+}
+.releaseNote p {
+  margin: 14px 0 16px;
+  color: #c7d8ec;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.releaseActions {
+  justify-content: space-between;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+.releaseActions button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #deedff;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 10px 9px;
+  border-radius: 24px;
+  transition: background 0.18s;
+}
+.releaseActions button:hover {
+  background: #ffffff18;
+}
+.releaseActions .applyRelease {
+  background: #98d4ff;
+  color: #031b34;
+  padding-inline: 14px;
+}
+.releaseActions .applyRelease:hover {
+  background: #c6e5ff;
+}
+.releaseNote progress {
+  width: 100%;
+  height: 6px;
+  accent-color: #88c9ff;
+}
+@keyframes releaseEnter {
+  from {
+    transform: translateY(22px) scale(0.97);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes releaseExit {
+  to {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}
+.reduced .releaseNote {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app .releaseNote {
+    animation: none;
+  }
+}

@@ -39,7 +39,7 @@ async function run() {
     await pick.nth(0).check()
     await pick.nth(1).check()
     assert(await p.getByRole('button', { name: 'Download MP3' }).isDisabled())
-    await p.locator('.matchNotice input').check()
+    await p.locator('.matchSources .downloadOption:first-child input').check()
     assert(await p.getByRole('button', { name: 'Download MP3' }).isEnabled())
     await p
       .locator('.modal')

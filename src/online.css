@@ -73,7 +73,6 @@
 }
 .linkChoices label,
 .savePath,
-.matchNotice,
 .transferSummary {
   background: var(--field);
   padding: 11px 14px;
@@ -182,8 +181,7 @@
   border-block: 1px solid var(--field-line);
   padding: 12px 0;
 }
-.reviewList > b,
-.reviewList code {
+.reviewList > b {
   color: var(--gold);
 }
 .reviewList > div {
@@ -197,7 +195,48 @@
   border-radius: 8px;
   font-size: 13px;
 }
-.reviewList code,
+.reviewChoice,
+.reviewActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 8px;
+}
+.reviewChoice label {
+  min-width: 0;
+  flex: 1;
+}
+.reviewChoice:has(:checked) label {
+  color: var(--gold);
+}
+.reviewChoice button,
+.reviewSearch {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--gold);
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: #ffffff0d;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.reviewChoice button:hover,
+.reviewSearch:hover {
+  background: #ffffff22;
+}
+.reviewSearch {
+  display: flex;
+  margin-top: 8px;
+}
+.reviewActions {
+  font-size: 13px;
+  margin-top: 4px;
+}
+.reviewList > div {
+  overscroll-behavior: contain;
+}
 .transferSummary details {
   user-select: text;
 }
@@ -212,7 +251,7 @@
     padding-top: 9px;
   }
   .online .linkChoices {
-    max-height: clamp(88px, calc(94vh - 530px), 205px);
+    max-height: clamp(78px, calc(94vh - 600px), 205px);
   }
 }
 .linkChoices label:hover,
@@ -243,10 +282,28 @@
   display: block;
   font-size: 12px;
 }
-.online .matchNotice {
-  background: var(--field);
-  font-size: 13px;
-  padding-block: 8px;
+.online .matchSources {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.matchSources .downloadOption {
+  gap: 8px;
+}
+.matchSources .downloadOption + .downloadOption {
+  border-top: 0;
+  border-left: 1px solid var(--field-line);
+}
+.matchSources .downloadOption input {
+  flex-shrink: 0;
+}
+@media (max-width: 680px) {
+  .online .matchSources {
+    grid-template-columns: 1fr;
+  }
+  .matchSources .downloadOption + .downloadOption {
+    border-left: 0;
+    border-top: 1px solid var(--field-line);
+  }
 }
 .transferSummary {
   display: grid;

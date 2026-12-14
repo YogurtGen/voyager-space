@@ -159,6 +159,11 @@ async function indexOne(file, type, root, id) {
       src: '/media/' + id,
     }
   if (type === 'photo') return track
+  if (type === 'video')
+    track.mtime = await fs
+      .stat(file)
+      .then((s) => s.mtimeMs)
+      .catch(() => 0)
   try {
     const { common: c, format } = await parseFile(file, {
       duration: false,
@@ -377,10 +382,57 @@ handle('pickCover', async () => {
   return cacheCover(bytes)
 })
 const downloads = createDownloads({
+  openExternal: (url) => shell.openExternal(url),
   bin: path.join(__dirname, 'bin'),
   hash,
   cacheCover,
   progress: (status) => main?.webContents.send('transfer', status),
+})
+const { latest, downloadInstaller } = require('./updates.cjs')
+const currentVersion = require('../package.json').version
+let offer,
+  updating = false
+handle('update', async (action, version) => {
+  if (updating) return { error: 'busy' }
+  if (action === 'check') {
+    if (
+      version === 'startup' &&
+      (!app.isPackaged || app.commandLine.hasSwitch('user-data-dir'))
+    )
+      return { current: currentVersion }
+    try {
+      offer = await latest(currentVersion)
+      return {
+        current: currentVersion,
+        version: offer?.version,
+        size: offer?.size,
+      }
+    } catch {
+      return { current: currentVersion, error: 'check' }
+    }
+  }
+  if (
+    action !== 'install' ||
+    !offer ||
+    version !== offer.version ||
+    !app.isPackaged
+  )
+    return { error: 'check' }
+  if (downloads.busy() || privateBusy) return { error: 'busy' }
+  updating = true
+  try {
+    const setup = await downloadInstaller(offer, app.getPath('temp'), (n) =>
+      main?.webContents.send('updateProgress', n),
+    )
+    if (downloads.busy() || privateBusy) return { error: 'busy' }
+    if (await shell.openPath(setup)) throw Error('launch')
+    app.quit()
+    return { ok: true }
+  } catch {
+    return { error: 'install' }
+  } finally {
+    updating = false
+  }
 })
 const libraryPrefs = path.join(data, 'library-location.json')
 const documents = app.commandLine.hasSwitch('user-data-dir')

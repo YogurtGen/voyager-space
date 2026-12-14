@@ -10,6 +10,8 @@ import {
   Disc3,
   Mic2,
   ArrowRight,
+  ExternalLink,
+  Cloud,
 } from 'lucide-react'
 import './online.css'
 const api = window.voyager
@@ -58,6 +60,7 @@ function DownloadProgress({ t, status }) {
   const phases = {
     check: t('Checking files', 'Memeriksa file'),
     search: t('Matching audio', 'Mencari rekaman'),
+    soundcloud: t('Searching SoundCloud', 'Mencari di SoundCloud'),
     audio: t('Downloading', 'Mengunduh'),
     tags: t('Cover & metadata', 'Sampul & metadata'),
     encode: t('Converting to MP3', 'Mengonversi ke MP3'),
@@ -107,7 +110,14 @@ function reviewTime(seconds) {
   const n = Math.round(seconds)
   return ' · ' + Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0')
 }
-function ReviewList({ rows, t }) {
+function ReviewList({ rows, t, approve, picks, choose, error }) {
+  const count = Object.keys(picks).length
+  async function open(key, index) {
+    const result = await api
+      .online('openReview', { key, index })
+      .catch(() => null)
+    if (!result?.opened) error([{ reason: 'link' }])
+  }
   return (
     <section className="reviewList">
       <b>
@@ -115,35 +125,70 @@ function ReviewList({ rows, t }) {
       </b>
       <small>
         {t(
-          'Skipped because we couldn’t confirm the official audio.',
-          'Dilewati karena audio resmi belum bisa dipastikan.',
+          'Open a link to check the recording. Only selected versions will download.',
+          'Buka tautan untuk memeriksa rekaman. Hanya versi yang kamu pilih yang akan diunduh.',
         )}
       </small>
       <div>
-        {rows.map(({ title, artist, duration, candidate }, i) => (
-          <article key={i}>
+        {rows.map(({ key, title, artist, duration, candidates }) => (
+          <article key={key}>
             <b>
               {title} · {artist}
               {reviewTime(duration)}
             </b>
-            {candidate ? (
-              <>
-                <small>
-                  {t('Skipped result', 'Hasil yang dilewati')} ·{' '}
-                  {candidate.title}
-                  {candidate.channel && ' · ' + candidate.channel}
-                  {reviewTime(candidate.duration)}
-                </small>
-                <code>{candidate.url}</code>
-              </>
-            ) : (
-              <small>
-                {t('No matching result', 'Tidak ada hasil yang cocok')}
-              </small>
+            {candidates.map((v, index) => (
+              <div className="reviewChoice" key={v.url}>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={picks[key] === index}
+                    onChange={() => {
+                      const next = { ...picks }
+                      if (next[key] === index) delete next[key]
+                      else next[key] = index
+                      choose(next)
+                    }}
+                  />
+                  <span>
+                    {v.title}
+                    <small>
+                      {v.channel}
+                      {reviewTime(v.duration)}
+                    </small>
+                  </span>
+                </label>
+                <button
+                  type="button"
+                  title={v.url}
+                  onClick={() => open(key, index)}
+                >
+                  {v.source} <ExternalLink size={14} />
+                </button>
+              </div>
+            ))}
+            {!candidates.length && (
+              <button className="reviewSearch" onClick={() => open(key, -1)}>
+                {t('No match · Search online', 'Belum cocok · Cari online')}{' '}
+                <ExternalLink size={14} />
+              </button>
             )}
           </article>
         ))}
       </div>
+      <section className="reviewActions">
+        <button type="button" disabled={!count} onClick={() => choose({})}>
+          {t('Clear selection', 'Hapus pilihan')}
+        </button>
+        <button
+          type="button"
+          className="pill primary"
+          onClick={approve}
+          disabled={!count}
+        >
+          <Download size={16} />
+          {t('Download selected', 'Unduh pilihan')} · {count}
+        </button>
+      </section>
     </section>
   )
 }
@@ -154,6 +199,8 @@ export function Online({ t, visible, close, Modal, onFinish, busy, setBusy }) {
     [selected, select] = useState([])
   const [lyrics, setLyrics] = useState(true),
     [metadata, setMetadata] = useState(true),
+    [soundcloud, setSoundcloud] = useState(false),
+    [picks, choose] = useState({}),
     [match, setMatch] = useState(false)
   const [status, setStatus] = useState(null),
     [summary, setSummary] = useState(null),
@@ -172,6 +219,8 @@ export function Online({ t, visible, close, Modal, onFinish, busy, setBusy }) {
     setItems([])
     select([])
     setMatch(false)
+    setSoundcloud(false)
+    choose({})
     setErrors([])
     setSummary(null)
   }
@@ -180,7 +229,7 @@ export function Online({ t, visible, close, Modal, onFinish, busy, setBusy }) {
     stop(false)
     setStatus(null)
     setErrors([])
-    setSummary(null)
+    if (action !== 'approve') setSummary(null)
     const checking = action === 'inspect'
     if (checking) reset()
     try {
@@ -189,7 +238,17 @@ export function Online({ t, visible, close, Modal, onFinish, busy, setBusy }) {
         action,
         checking
           ? { links }
-          : { keys: selected, lyrics, match, lookup: metadata },
+          : {
+              keys: selected,
+              lyrics,
+              match,
+              soundcloud,
+              lookup: metadata,
+              picks: Object.entries(picks).map(([key, index]) => ({
+                key: Number(key),
+                index,
+              })),
+            },
       )
       if (r.error) {
         setErrors([{ reason: r.error }])
@@ -200,7 +259,29 @@ export function Online({ t, visible, close, Modal, onFinish, busy, setBusy }) {
         setItems(r.choices)
         select(r.choices.length === 1 ? [r.choices[0].key] : [])
       } else {
-        setSummary(r)
+        choose({})
+        if (action === 'approve') {
+          const combined = {
+            ...r,
+            sources: [...summary.sources, ...r.sources],
+            errors: [...summary.errors, ...r.errors],
+            lists: [
+              ...new Map(
+                [...summary.lists, ...r.lists].map((l) => [l.id, l]),
+              ).values(),
+            ],
+          }
+          for (const field of [
+            'saved',
+            'existing',
+            'synced',
+            'plain',
+            'existingLyrics',
+            'missing',
+          ])
+            combined[field] += summary[field]
+          setSummary(combined)
+        } else setSummary(r)
         setItems([])
         select([])
         await onFinish(r)
@@ -316,17 +397,35 @@ export function Online({ t, visible, close, Modal, onFinish, busy, setBusy }) {
               )}
             </small>
             {lookup && (
-              <label className="matchNotice">
-                <input
-                  type="checkbox"
-                  checked={match}
-                  onChange={(e) => setMatch(e.target.checked)}
+              <div className="downloadOptions matchSources">
+                <Option
+                  icon={Music2}
+                  title="YouTube Music · YouTube"
+                  hint={t(
+                    'Save official matches and review other versions',
+                    'Simpan hasil resmi dan tinjau versi lainnya',
+                  )}
+                  value={match}
+                  change={setMatch}
                 />
-                {t(
-                  'Look for official audio on YouTube. Skip uncertain matches for review.',
-                  'Cari audio resmi di YouTube. Lewati hasil yang meragukan untuk ditinjau.',
-                )}
-              </label>
+                <Option
+                  icon={Cloud}
+                  title="SoundCloud"
+                  hint={
+                    match
+                      ? t(
+                          'If YouTube misses a track, suggest alternatives for review',
+                          'Jika YouTube gagal, tawarkan versi lain untuk ditinjau',
+                        )
+                      : t(
+                          'Choose recordings manually before downloading',
+                          'Pilih rekaman secara manual sebelum mengunduh',
+                        )
+                  }
+                  value={soundcloud}
+                  change={setSoundcloud}
+                />
+              </div>
             )}
           </>
         )}
@@ -375,7 +474,7 @@ export function Online({ t, visible, close, Modal, onFinish, busy, setBusy }) {
               </small>
               <button
                 className="pill primary"
-                disabled={!selected.length || (lookup && !match)}
+                disabled={!selected.length || (lookup && !match && !soundcloud)}
                 onClick={() => send('download')}
               >
                 <Download />
@@ -416,7 +515,7 @@ export function Online({ t, visible, close, Modal, onFinish, busy, setBusy }) {
             </button>
           </div>
         )}
-        {summary && (
+        {summary && !busy && (
           <div className="transferSummary">
             <b>
               {summary.canceled
@@ -429,7 +528,14 @@ export function Online({ t, visible, close, Modal, onFinish, busy, setBusy }) {
               playlist · {summary.errors.length} {t('failed', 'gagal')}
             </div>
             {summary.review.length > 0 && (
-              <ReviewList rows={summary.review} t={t} />
+              <ReviewList
+                rows={summary.review}
+                t={t}
+                picks={picks}
+                choose={choose}
+                error={setErrors}
+                approve={() => send('approve')}
+              />
             )}
             {lyrics && (
               <small>
@@ -443,9 +549,7 @@ export function Online({ t, visible, close, Modal, onFinish, busy, setBusy }) {
             <small>{destination}</small>
             {summary.sources.length > 0 && (
               <details>
-                <summary>
-                  {t('YouTube matches', 'Hasil pencocokan YouTube')}
-                </summary>
+                <summary>{t('Audio sources', 'Sumber audio')}</summary>
                 {summary.sources.map((v, i) => (
                   <div key={i}>
                     {v.title} · {v.url}

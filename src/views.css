@@ -215,6 +215,13 @@
   transition: width 0.16s ease-out;
   outline-offset: 3px;
 }
+.dock button:focus-visible {
+  outline: none;
+}
+.dock button:focus-visible span {
+  outline: 2px solid #e4f2ff;
+  outline-offset: 2px;
+}
 .dock span {
   flex: none;
   width: 40px;
@@ -505,7 +512,7 @@
 .projectHeading {
   font-size: clamp(68px, 16vw, 256px);
   font-weight: 500;
-  letter-spacing: -0.075em;
+  letter-spacing: -0.04em;
   line-height: 0.96;
   display: flex;
   gap: 0.16em;
@@ -524,6 +531,39 @@
 .projectHeading svg {
   width: 0.95em;
   height: 0.95em;
+}
+.posterLoad::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: 16px;
+  background: linear-gradient(105deg, #0c1b32 30%, #172f50 49%, #0c1b32 68%)
+    100% 0 / 270% 100%;
+  animation: posterWait 1.6s ease-in-out infinite;
+  transition:
+    opacity 0.32s,
+    visibility 0.32s;
+}
+.posterLoad.posterReady::after {
+  opacity: 0;
+  visibility: hidden;
+  animation: none;
+}
+@keyframes posterWait {
+  to {
+    background-position: 0 0;
+  }
+}
+.reduced .posterLoad::after {
+  animation: none;
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .posterLoad::after {
+    animation: none;
+    transition: none;
+  }
 }
 .warpView ul {
   margin: 0;

@@ -200,6 +200,14 @@ function rv({ items: A, warp: w = 1, aspect: Y = 3 / 2, className: v = "" }) {
       x.current = { warp: w };
     }),
     Ht.useEffect(() => {
+      let active = true
+      const images = D.current.querySelectorAll("[data-picture] img")
+      A.forEach((item,index)=>item.preview?.then(src=>{
+        if(active) images[index].src=src
+      }))
+      return ()=>{ active=false }
+    },[A]),
+    Ht.useEffect(() => {
       const L = N.current, scrollHost = L.closest("main"),
         lt = L.getContext("webgl2", {
           antialias: !0,
@@ -303,7 +311,7 @@ function rv({ items: A, warp: w = 1, aspect: Y = 3 / 2, className: v = "" }) {
               (await Ut.decode().catch(() => {}),
                 !(!jl || z.isContextLost()) && ((gt.img = Ut), gl()));
             }),
-            (Ut.src = V.src),
+            (V.preview ? V.preview.then(src=>{ if(jl) Ut.src=src }) : Ut.src = V.src),
             yl.push(Ut),
             gt
           );
@@ -516,10 +524,12 @@ function rv({ items: A, warp: w = 1, aspect: Y = 3 / 2, className: v = "" }) {
               children: [
                 Z.jsx("div", {
                   "data-picture": !0,
-                  className: "relative w-full",
+                  className: "relative w-full posterLoad",
                   style: { aspectRatio: Y },
                   children: Z.jsx("img", {
-                    src: L.src,
+                    src: L.src || undefined,
+                    key: L.id,
+                    onLoad: (e)=>e.currentTarget.parentElement.classList.add("posterReady"),
                     alt: L.alt,
                     loading: "lazy",
                     decoding: "async",
