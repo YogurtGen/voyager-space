@@ -151,6 +151,61 @@ test('4Me 4Me prefers the supplied recording and rejects even a duration-matched
     undefined,
   )
 })
+test('LRCLIB word timestamps win over line sync and survive a local LRC round trip', async (t) => {
+  const song = { title: 'Echoes', artist: 'Vela', duration: 120 }
+  const row = {
+    trackName: song.title,
+    artistName: song.artist,
+    duration: 120,
+    syncedLyrics: '[00:01]City lights',
+  }
+  const lyricsfile = [
+    "version: '1.0'",
+    'lines:',
+    '- text: City lights',
+    '  start_ms: 1000',
+    '  words:',
+    "  - { text: 'City ', start_ms: 1015 }",
+    '  - { text: lights, start_ms: 1743 }',
+  ].join('\n')
+  const request = t.mock.method(global, 'fetch', async () =>
+    Response.json([
+      row,
+      { ...row, duration: 121, hasWordSync: true, lyricsfile },
+    ]),
+  )
+  const result = await lyrics(song)
+  assert.equal(request.mock.callCount(), 1)
+  assert.equal(result.enhanced, true)
+  assert.equal(result.text, '[00:01.000]<00:01.015>City <00:01.743>lights')
+  assert.deepEqual(require('../src/library.cjs').parseLyrics(result.text), [
+    { at: 1, text: 'City lights', wordTimes: [1.015, 1.743] },
+  ])
+})
+test('bad word data and a different recording fall back to the matched ordinary LRC', async (t) => {
+  const song = { title: 'Echoes', artist: 'Vela', duration: 120 }
+  const row = {
+    trackName: song.title,
+    artistName: song.artist,
+    duration: 120,
+    hasWordSync: true,
+  }
+  const text = '[00:01]City lights'
+  t.mock.method(global, 'fetch', async () =>
+    Response.json([
+      { ...row, lyricsfile: 'invalid: [' },
+      { ...row, duration: 250, syncedLyrics: '[00:01]<00:01>Other' },
+      { ...row, artistName: 'Other', syncedLyrics: '[00:01]<00:01>Other' },
+      {
+        ...row,
+        lyricsfile:
+          'lines: [{start_ms: 1, text: City, words: [{start_ms: 1, text: Sky}]}]',
+        syncedLyrics: text,
+      },
+    ]),
+  )
+  assert.deepEqual(await lyrics(song), { synced: true, text })
+})
 test('plain lyrics are a fallback and wrong durations are ignored', async (t) => {
   const title = 'Echoes',
     artist = 'Vela',
@@ -275,8 +330,9 @@ test(
                           title: song.title,
                           uploader: song.subtitle,
                           duration: 1,
-                          webpage_url:
-                            'https://soundcloud.com/test-user/test-track',
+                          webpage_url: args.at(-1).startsWith('scsearch16:')
+                            ? 'https://soundcloud.com/test-user/alternate'
+                            : 'https://soundcloud.com/test-user/test-track',
                         },
                       ]
                     : song.title === '4Me 4Me'
@@ -354,6 +410,28 @@ test(
       fs.readdirSync(dir).find((n) => n.endsWith('.lrc')),
     )
     assert.equal(fs.readFileSync(file, 'utf8'), line)
+    fs.unlinkSync(file)
+    const fetchNormal = global.fetch
+    t.mock.method(global, 'fetch', async (url, ...rest) =>
+      String(url).startsWith('https://lrclib.net/')
+        ? Response.json([
+            {
+              trackName: 'Echoes',
+              artistName: 'Vela',
+              duration: 1,
+              hasWordSync: true,
+              lyricsfile:
+                'lines: [{text: Test line, start_ms: 100, words: [{text: Test, start_ms: 100}, {text: line, start_ms: 350}]}]',
+            },
+          ])
+        : fetchNormal(url, ...rest),
+    )
+    const upgraded = await service.perform('download', args)
+    assert.equal(upgraded.enhanced, 1)
+    assert.equal(
+      fs.readFileSync(file, 'utf8'),
+      '[00:00.100]<00:00.100>Test <00:00.350>line',
+    )
     fs.writeFileSync(file, 'manual')
     const retry = await service.perform('download', args)
     assert.equal(retry.existing, 1)
@@ -390,6 +468,24 @@ test(
     assert.equal(attempts.length, 1)
     assert.match(attempts[0], /^scsearch/)
     const key = held.review[0].key
+    const options = await service.perform('moreReview', {
+      key,
+      query: 'artist album',
+    })
+    assert.equal(options.candidates.length, 2)
+    assert.deepEqual(
+      options.candidates.map((v) => v.url),
+      [
+        'https://soundcloud.com/test-user/test-track',
+        'https://soundcloud.com/test-user/alternate',
+      ],
+    )
+    const repeated = await service.perform('moreReview', {
+      key,
+      query: 'artist album',
+    })
+    assert.equal(repeated.candidates.length, 2)
+    assert.ok(attempts.every((v) => v.startsWith('scsearch')))
     assert.equal(
       (
         await service.perform('approve', {

@@ -9,7 +9,7 @@ import {
   RotateCcw,
 } from 'lucide-react'
 const api = window.voyager
-async function picture(src) {
+async function picture(src, paper = false) {
   const img = new Image()
   img.src = src
   await img.decode()
@@ -18,8 +18,10 @@ async function picture(src) {
   c.width = img.width * scale
   c.height = img.height * scale
   const ctx = c.getContext('2d')
-  ctx.fillStyle = 'white'
-  ctx.fillRect(0, 0, c.width, c.height)
+  if (paper) {
+    ctx.fillStyle = 'white'
+    ctx.fillRect(0, 0, c.width, c.height)
+  }
   ctx.drawImage(img, 0, 0, c.width, c.height)
   return c
 }
@@ -32,7 +34,7 @@ export async function exportPDF(items) {
   const pdf = await PDFDocument.create()
   for (const item of items) {
     const photo = await pdf.embedJpg(
-      await encode(await picture(item.src), 'jpeg'),
+      await encode(await picture(item.src, true), 'jpeg'),
     )
     const page = pdf.addPage([595, 842]),
       r = Math.min(565 / photo.width, 812 / photo.height)

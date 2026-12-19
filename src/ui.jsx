@@ -6,6 +6,9 @@ import React, {
   useCallback as C,
 } from 'react'
 import { flushSync } from 'react-dom'
+import { PhotoTimeline } from './virtual-rows.jsx'
+import { FloatingLyric, LyricOverlay } from './floating-lyric.jsx'
+import { Preview } from './previews.jsx'
 import { CardSphere } from './components/card-sphere'
 import {
   Catalogue,
@@ -49,6 +52,7 @@ import {
   X,
   SlidersHorizontal,
   Mic2,
+  Captions,
   ListMusic,
   PictureInPicture2,
   Plus,
@@ -119,7 +123,7 @@ import {
   VideoView,
   VideoControls,
 } from './views.jsx'
-const { demo, parseLyrics, groups, candidate, playlistFile } = lib
+const { demo, parseLyrics, groups, playlistFile } = lib
 const api = window.voyager
 function stored(k, init) {
   const [v, set] = S(() => {
@@ -197,10 +201,12 @@ function Art({ x, children }) {
   return (
     <span className={'art ' + x?.type} style={style}>
       {x?.art == null &&
-        (x?.cover || x?.type === 'photo' ? (
+        (x?.type === 'photo' ? (
+          <Preview item={x} />
+        ) : x?.cover ? (
           <img loading="lazy" src={x.cover || x.src} />
         ) : x?.type === 'video' ? (
-          <video muted preload="metadata" src={x.src + '#t=0.3'} />
+          <Preview item={x} />
         ) : (
           <Disc3 size="54%" />
         ))}
@@ -380,13 +386,15 @@ const defaults = {
   output: '',
   showIndex: true,
 }
-function App() {
+function App({ playlistState }) {
   const [transfer, setTransfer] = S('')
   const [libraryBase, setLibraryBase] = S('')
   E(() => {
     api.libraryBase().then(setLibraryBase)
   }, [])
   const [searchingLyrics, setSearchingLyrics] = S(false)
+  const [overlayPrefs, setOverlayPrefs] = stored('floatingLyric', {})
+  const [overlayTarget, setOverlayTarget] = S('')
   const [anchor, setAnchor] = S(null)
   const [dock, setDock] = S(false),
     [tools, showTools] = S(false),
@@ -421,13 +429,13 @@ function App() {
     [tab, setTab] = S('catalogue'),
     [filter, setFilter] = S('all'),
     [root, setRoot] = S(''),
-    [winner, setWinner] = S(null),
+    [libraryTarget, focusMedia] = S(''),
     [rolling, roll] = S(false),
     [notice, notify] = S(''),
     [shown, show] = S(60),
     [focus, setFocus] = S(0)
   const [fav, setFav] = stored('hearts', []),
-    [lists, setLists] = stored('lists', []),
+    [lists, setLists] = S(playlistState.lists),
     [tags, setTags] = stored('tags', {}),
     [extras, setExtras] = stored('downloadMetadata', {}),
     [savedLog, setLog] = stored('plays', []),
@@ -505,6 +513,49 @@ function App() {
     clearTimeout(message.current)
     message.current = setTimeout(() => notify(''), 3800)
   }
+  E(() => {
+    if (playlistState.failed)
+      toast(
+        t(
+          'Could not open playlist storage. Using local data.',
+          'Penyimpanan playlist tidak bisa dibuka. Menggunakan data lokal.',
+        ),
+      )
+    else if (playlistState.restored)
+      toast(
+        t('Playlists restored', 'Playlist dipulihkan') +
+          ' · ' +
+          playlistState.restored,
+      )
+    else if (playlistState.repair)
+      toast(
+        t('Playlists restored from backup', 'Playlist dipulihkan dari cadangan'),
+      )
+  }, [])
+  E(() => {
+    // Retain compatibility with older builds. An unreadable startup snapshot
+    // must never replace the last copy with an empty array.
+    if (playlistState.failed && lists === playlistState.lists) return
+    let mirrored = false
+    try {
+      localStorage.setItem('lists', JSON.stringify(lists))
+      mirrored = true
+    } catch {}
+    if (lists === playlistState.lists) return
+    api.playlists('save', lists).catch(() => {
+      toast(
+        mirrored
+          ? t(
+              'Saved to browser storage only. Copy your playlists before closing.',
+              'Hanya tersimpan di browser. Salin playlist sebelum menutup aplikasi.',
+            )
+          : t(
+              'Could not save playlist changes.',
+              'Perubahan playlist gagal disimpan.',
+            ),
+      )
+    })
+  }, [lists])
   const outputRow = useOutput(
     cfg,
     pref,
@@ -583,6 +634,7 @@ function App() {
     page === 'music' && (tab === 'catalogue' || group?.type === 'playlist')
   const editingList = playlists.find((v) => v.id === target?.id)
   const space = M(() => {
+    if (page !== 'space') return []
     const raw = music.filter((x) => !root || x.root === root),
       maps = collections
         .map((x) => ({
@@ -594,9 +646,13 @@ function App() {
       filter === 'all' ? x.type !== 'photo' : x.type === filter,
     )
     return base
-  }, [music, collections, root, filter])
-  const current =
-    queue[idx] || songs[0] || music.find((x) => x.type === 'video')
+  }, [music, collections, root, filter, page])
+  const drawSpin = M(() => lib.spinPool(space), [space])
+  const fallback = M(
+    () => songs[0] || music.find((x) => x.type === 'video'),
+    [music, songs],
+  )
+  const current = queue[idx] || fallback
   const x = byid.get(current?.id) || current
   const video = x?.type === 'video'
   const listening = big && !video
@@ -629,6 +685,7 @@ function App() {
     musicVisit.current = null
   }, [page])
   function navigate(p) {
+    focusMedia('')
     if (page === 'music' && p !== 'music') {
       musicVisit.current = {
         tab,
@@ -874,21 +931,25 @@ function App() {
   }
   function spin() {
     if (!space.length) return
-    const next = candidate(
-      space.filter((v) => !failed.current.has(v.id)),
-      lastSpin.current,
-    )
+    const next = drawSpin(lastSpin.current, failed.current)
     if (!next)
       return toast(t('No playable media', 'Tidak ada media yang bisa diputar'))
     lastSpin.current = [...lastSpin.current, next.id].slice(-5)
     // A new request must also retrigger a spin when only one item matches.
     roll({ item: next })
   }
-  function previewSpin(result) {
-    if (!modal && !big) {
-      setWinner(result)
-      setModal('winner')
-    }
+  function openSpaceItem(item) {
+    if (!['photo', 'video'].includes(item.type)) return enter(item)
+    transition(() => {
+      navigate(item.type)
+      if (item.type === 'photo') zip(true)
+      else {
+        setArtist('')
+        setTag('')
+        setArc(false)
+      }
+      focusMedia(item.id)
+    })
   }
   async function openFolder(dir) {
     if (!(await api.openFolder(dir).catch(() => false)))
@@ -1020,7 +1081,7 @@ function App() {
   }, [])
   E(() => {
     document.documentElement.lang = cfg.lang
-    document.body.classList.toggle('reduced', cfg.reduced)
+    document.body.classList.toggle('reduced', !!cfg.reduced)
   }, [cfg.lang, cfg.reduced])
   E(() => {
     engine.update(sound, cfg.volume, comp)
@@ -1184,6 +1245,7 @@ function App() {
         else if (wide) setWide(false)
         else if (big) setBig(false)
         else if (group) backFromGroup()
+        else if (page === 'photo' && zipped && pics.length) showGallery()
         else if (page !== 'lobby') route('lobby')
         return
       }
@@ -1230,8 +1292,13 @@ function App() {
     return () => window.removeEventListener('keydown', key)
   })
   function cyclePhoto(n) {
-    const pics = music.filter((x) => x.type === 'photo')
-    setPhoto(pics[(pics.indexOf(photo) + n + pics.length) % pics.length])
+    if (pics.length)
+      setPhoto(
+        pics[
+          (pics.findIndex((v) => v.id === photo.id) + n + pics.length) %
+            pics.length
+        ],
+      )
   }
   function editItem(z, e, remove) {
     if (!z) return
@@ -1382,6 +1449,20 @@ function App() {
     artist: Headphones,
     genre: Layers,
   }
+  function showGallery() {
+    focusMedia('')
+    mainArea.current.scrollTop = 0
+    zip(false)
+  }
+  const photoDate = M(
+    () =>
+      new Intl.DateTimeFormat(t('en-US', 'id-ID'), {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      }),
+    [cfg.lang],
+  )
   function card(z, options = {}) {
     const I = types[z.type]
     return (
@@ -1390,7 +1471,11 @@ function App() {
         onContextMenu={(e) => !z.items && editItem(z, e)}
         className={'card ' + (picked.includes(z.id) ? 'chosen' : '')}
       >
-        <button className="poster" onClick={() => enter(z)}>
+        <button
+          className="poster"
+          aria-label={z.title}
+          onClick={() => enter(z)}
+        >
           <Art x={z}>
             {options.badge && (
               <span className="badge">
@@ -1413,9 +1498,13 @@ function App() {
           </Art>
         </button>
         <div className="cardInfo">
-          <button onClick={() => enter(z)} className="text">
+          <button onClick={() => enter(z)} className="text" title={z.title}>
             <b>{z.title}</b>
-            <small>{sub(z)}</small>
+            <small>
+              {z.type === 'photo' && z.taken
+                ? photoDate.format(z.taken)
+                : sub(z)}
+            </small>
           </button>
           {z.type === 'photo' ? (
             <>
@@ -1426,6 +1515,8 @@ function App() {
               />
               <Icon
                 icon={picked.includes(z.id) ? Check : Square}
+                className="photoPick"
+                aria-pressed={picked.includes(z.id)}
                 active={picked.includes(z.id)}
                 label={t('Select for PDF', 'Pilih untuk PDF')}
                 onClick={() =>
@@ -1549,11 +1640,15 @@ function App() {
       .slice(0, 5)
   }
   const stats = page === 'history' ? top('id') : []
-  const allVideos = music.filter((z) => z.type === 'video')
-  const videoList = allVideos.filter(
-    (z) =>
-      (!artistFilter || z.artist === artistFilter) &&
-      (!tagFilter || z.tags?.includes(tagFilter)),
+  const allVideos = M(() => music.filter((z) => z.type === 'video'), [music])
+  const videoList = M(
+    () =>
+      allVideos.filter(
+        (z) =>
+          (!artistFilter || z.artist === artistFilter) &&
+          (!tagFilter || z.tags?.includes(tagFilter)),
+      ),
+    [allVideos, artistFilter, tagFilter],
   )
   const musicList = M(
     () =>
@@ -1566,23 +1661,33 @@ function App() {
             : collections.filter((g) => g.type === tab),
     [tab, music, songs, fav, collections],
   )
-  const pics = music.filter((z) => z.type === 'photo')
+  const pics = M(
+    () =>
+      music
+        .filter((z) => z.type === 'photo')
+        .sort((a, b) => (b.taken || 0) - (a.taken || 0)),
+    [music],
+  )
   const results = M(
     () =>
-      [...music, ...collections]
-        .filter((z) =>
-          [
-            z.title,
-            z.artist,
-            z.name,
-            z.folder,
-            z.album,
-            z.genre,
-            ...(z.tags || []),
-          ].some((v) => v?.toLowerCase().includes(query.toLowerCase().trim())),
-        )
-        .slice(0, 120),
-    [music, collections, query],
+      modal !== 'search'
+        ? []
+        : [...music, ...collections]
+            .filter((z) =>
+              [
+                z.title,
+                z.artist,
+                z.name,
+                z.folder,
+                z.album,
+                z.genre,
+                ...(z.tags || []),
+              ].some((v) =>
+                v?.toLowerCase().includes(query.toLowerCase().trim()),
+              ),
+            )
+            .slice(0, 120),
+    [music, collections, query, modal],
   )
   const view =
     group?.items?.map((v) => byid.get(v.id) || v) ||
@@ -1622,9 +1727,29 @@ function App() {
       aria-busy={!!rolling}
     >
       <Shuffle size={19} />
-      {isModal('winner')
-        ? t('Spin again', 'Acak lagi')
-        : t('Spin random', 'Putar acak')}
+      {t('Spin random', 'Putar acak')}
+    </button>
+  )
+  const overlayLaunch = (
+    <button
+      className="floatLaunch icon"
+      aria-label="Floating Lyric"
+      data-running={!!overlayTarget}
+      aria-haspopup="dialog"
+      title={overlayTarget ? t('Floating Lyric is on', 'Floating Lyric aktif') : 'Floating Lyric'}
+      onClick={() => setModal('floatingLyric')}
+    >
+      <Captions size={19} />
+      <span>Floating Lyric</span>
+    </button>
+  )
+  const overlayEntry = (
+    <button className="floatEntry" onClick={() => setModal('floatingLyric')}>
+      <Captions size={19} /> Floating Lyric
+      <span className="status">
+        {overlayTarget ? t('On', 'Aktif') : t('Set up', 'Atur')}
+      </span>
+      <ChevronRight size={15} />
     </button>
   )
   const actions = (
@@ -1635,6 +1760,7 @@ function App() {
         label={t('Lyrics', 'Lirik')}
         onClick={() => setModal('lyrics')}
       />
+      {!video && overlayLaunch}
       <Icon
         icon={SlidersHorizontal}
         label={t('Audio settings', 'Pengaturan audio')}
@@ -1766,6 +1892,7 @@ function App() {
         'app ' +
         (modal === 'vault' ? 'vaultMode ' : '') +
         (page === 'music' && !big ? 'musicScreen ' : '') +
+        (page === 'photo' && !big ? 'photoScreen ' : '') +
         (catalogue && !big ? 'catalogScreen ' : '') +
         (light ? 'day ' : '') +
         (immersive ? 'immersive ' : '') +
@@ -1933,13 +2060,25 @@ function App() {
               />
             </>
           )}
-          {page === 'photo' && !big && (
-            <Icon
-              icon={zipped ? GalleryHorizontalEnd : Grid2X2}
-              label={t('Change view', 'Ganti tampilan')}
-              onClick={() => transition(() => zip(!zipped))}
-            />
-          )}
+          {page === 'photo' &&
+            !big &&
+            pics.length > 0 &&
+            (zipped ? (
+              <button
+                className="galleryReturn"
+                onClick={() => transition(showGallery)}
+              >
+                <ArrowLeft size={16} />
+                {t('Back to gallery', 'Kembali ke galeri')}
+                <kbd aria-hidden="true">Esc</kbd>
+              </button>
+            ) : (
+              <Icon
+                icon={Grid2X2}
+                label={t('Photo grid', 'Kisi foto')}
+                onClick={() => transition(() => zip(true))}
+              />
+            ))}
           {!big && ['space', 'music', 'video', 'photo'].includes(page) && (
             <Icon
               className="refreshLibrary"
@@ -2086,13 +2225,14 @@ function App() {
         ) : page === 'space' && !group ? (
           <CardSphere
             items={space}
-            {...{ t, enter, rolling, spin, artwork, sub, names, choose }}
+            {...{ t, rolling, spin, artwork, sub, names, choose }}
+            enter={openSpaceItem}
+            poolKey={root + '|' + filter}
             dark={spaceDark}
             onThemeChange={(mode) => setSpaceDark(mode === 'dark')}
             lang={cfg.lang}
             reduced={cfg.reduced}
             onFinish={() => roll(false)}
-            onPreview={previewSpin}
           />
         ) : catalogue ? (
           <Catalogue
@@ -2141,6 +2281,7 @@ function App() {
             seek={seekLine}
             reduced={cfg.reduced}
             lyrics={() => setModal('lyrics')}
+            overlayLaunch={overlayLaunch}
             now={() => setBig(true)}
           />
         ) : special && !group && view.length > 0 ? (
@@ -2172,16 +2313,17 @@ function App() {
           )
         ) : page === 'video' && videoList.length ? (
           <VideoView
-            {...{ t, launch, arc, editItem, videoList, sub, shown, show }}
+            {...{ t, launch, arc, editItem, videoList, sub }}
+            target={libraryTarget}
           />
         ) : page === 'photo' && !zipped && pics.length ? (
           <Gallery
             items={pics}
             {...{ t, choose, launch }}
-            grid={() => zip(true)}
+            grid={() => transition(() => zip(true))}
           />
         ) : (
-          <section className="page">
+          <section className={page === 'photo' ? 'page photoPage' : 'page'}>
             <div className="top">
               <h1>
                 {group && (
@@ -2192,6 +2334,9 @@ function App() {
                   />
                 )}
                 {group?.title || nav[page]}
+                {page === 'photo' && !group && (
+                  <small>{pics.length.toLocaleString(cfg.lang)}</small>
+                )}
               </h1>
               <div className="buttons">
                 {group ? (
@@ -2427,6 +2572,14 @@ function App() {
                 )}
                 {!view.length ? (
                   nothing
+                ) : page === 'photo' && !group ? (
+                  <PhotoTimeline
+                    items={pics}
+                    t={t}
+                    launch={launch}
+                    render={card}
+                    target={libraryTarget}
+                  />
                 ) : listView ? (
                   <div>
                     {view.slice(0, shown).map((v, i) => trackRow(v, i, view))}
@@ -2449,11 +2602,12 @@ function App() {
                 )}
               </>
             )}
-            {shown < (page === 'history' ? events : view).length && (
-              <button className="pill" onClick={() => show(shown + 60)}>
-                {t('Show more', 'Tampilkan lagi')}
-              </button>
-            )}
+            {page !== 'photo' &&
+              shown < (page === 'history' ? events : view).length && (
+                <button className="pill" onClick={() => show(shown + 60)}>
+                  {t('Show more', 'Tampilkan lagi')}
+                </button>
+              )}
           </section>
         )}
       </main>
@@ -2863,6 +3017,21 @@ function App() {
           </div>
           {outputRow}
           {updates.settings}
+          <div className="row">
+            <span>{t('Playlist backups', 'Cadangan playlist')}</span>
+            <button
+              className="pill"
+              onClick={async () => {
+                if (await api.playlistFolder())
+                  toast(
+                    t('Could not open backup folder', 'Folder cadangan tidak bisa dibuka'),
+                  )
+              }}
+            >
+              <FolderOpen />
+              {t('Open backup folder', 'Buka folder cadangan')}
+            </button>
+          </div>
           <h3>{t('Library folders', 'Folder koleksi')}</h3>
           <div className="folder baseFolder">
             <div className="row">
@@ -2989,6 +3158,7 @@ function App() {
             {t('Reduce motion', 'Kurangi gerak')}
           </Toggle>
           <h3>{t('Floating panel', 'Panel melayang')}</h3>
+          {overlayEntry}
           <Toggle on={cfg.pin} set={(pin) => pref({ pin })}>
             {t('Always on top', 'Selalu di atas')}
           </Toggle>
@@ -3043,32 +3213,6 @@ function App() {
           </button>
         </Modal>
       )}
-      {modal === 'winner' && winner && (
-        <Modal title={t('Your spin', 'Hasil acak')} close={close}>
-          <div className="winner">
-            <Art x={winner} />
-            <small>{names[winner.type]}</small>
-            <h2>{winner.title}</h2>
-            <p>{sub(winner)}</p>
-            <div className="buttons">
-              <button className="pill primary" onClick={() => launch(winner)}>
-                <Play />
-                {winner.type === 'photo'
-                  ? t('Open', 'Buka')
-                  : t('Play now', 'Putar')}
-              </button>
-              {spinButton}
-              {winner.type !== 'photo' && (
-                <Icon
-                  icon={ListMusic}
-                  label={t('Add to queue', 'Tambah ke antrean')}
-                  onClick={() => enqueue(winner)}
-                />
-              )}
-            </div>
-          </div>
-        </Modal>
-      )}
       {modal === 'queue' && (
         <Modal title={t('Queue', 'Antrean')} close={close}>
           {!queue.length && (
@@ -3082,8 +3226,21 @@ function App() {
           {queue.map((z, i) => trackRow(z, i, queue, true))}
         </Modal>
       )}
+      <FloatingLyric
+        {...{ t, Modal, close, parsed, active, playing, toast }}
+        media={m}
+        syncPosition={seek}
+        song={x?.type === 'song' ? x : null}
+        reduced={cfg.reduced}
+        open={modal === 'floatingLyric'}
+        options={overlayPrefs}
+        setOptions={setOverlayPrefs}
+        running={overlayTarget}
+        setRunning={setOverlayTarget}
+      />
       {modal === 'lyrics' && (
         <Modal title={t('Lyrics', 'Lirik')} close={close}>
+          {overlayEntry}
           <button
             className="pill"
             disabled={!x || !!transfer || searchingLyrics}
@@ -3094,6 +3251,7 @@ function App() {
                   song: {
                     title: x.title,
                     artist: x.artist,
+                    album: x.album,
                     duration: dur || x.duration,
                   },
                 })
@@ -3118,9 +3276,11 @@ function App() {
                 if (!track.current || track.current.id === x.id)
                   setLyric(r.text)
                 toast(
-                  r.synced
-                    ? t('Synced lyrics saved', 'Lirik sinkron tersimpan')
-                    : t('Plain lyrics saved', 'Teks lirik tersimpan'),
+                  r.enhanced
+                    ? t('Enhanced LRC saved', 'Enhanced LRC tersimpan')
+                    : r.synced
+                      ? t('Synced lyrics saved', 'Lirik sinkron tersimpan')
+                      : t('Plain lyrics saved', 'Teks lirik tersimpan'),
                 )
               } catch {
                 toast(t('Could not save lyrics', 'Gagal menyimpan lirik'))
@@ -3478,8 +3638,9 @@ function App() {
           output={cfg.output}
           library={allVideos.filter((v) => !v.example)}
           onChange={async (moved) => {
-            if (moved) {
-              if (track.current?.id === moved) {
+            if (moved.length) {
+              const removed = new Set(moved)
+              if (removed.has(track.current?.id)) {
                 m.current.pause()
                 m.current.removeAttribute('src')
                 m.current.load()
@@ -3488,8 +3649,8 @@ function App() {
                 trail.clear()
                 setQ([])
                 setIdx(0)
-              } else if (queue.some((z) => z.id === moved)) {
-                const next = queue.filter((z) => z.id !== moved)
+              } else if (queue.some((z) => removed.has(z.id))) {
+                const next = queue.filter((z) => !removed.has(z.id))
                 setQ(next)
                 setIdx(
                   Math.max(
@@ -3498,8 +3659,8 @@ function App() {
                   ),
                 )
               }
-              setLog((old) => old.filter((z) => z.id !== moved))
-              delete resume.current[moved]
+              setLog((old) => old.filter((z) => !removed.has(z.id)))
+              for (const id of moved) delete resume.current[id]
               localStorage.setItem('resume', JSON.stringify(resume.current))
             }
             await rescan()
@@ -3833,8 +3994,11 @@ function VaultScreen({
   onChange,
 }) {
   const [selecting, pickSource] = S(false),
-    [filter, setFilter] = S('')
+    [filter, setFilter] = S(''),
+    [selection, select] = S(new Set()),
+    [report, setReport] = S(null)
   const privatePlayer = R(null)
+  const vaultGrid = R(null)
   E(() => {
     if (privateMedia && output)
       privatePlayer.current?.setSinkId(output).catch(() => {})
@@ -3864,7 +4028,9 @@ function VaultScreen({
     }
   }, [mode, privateMedia, busy])
   async function act(action, password, recovery) {
+    if (busy) return
     wait(true)
+    setReport(null)
     err('')
     prog(0)
     try {
@@ -3908,15 +4074,21 @@ function VaultScreen({
       set(res.files)
       code(res.code || '')
       setMode('open')
-      pickSource(false)
-      if (res.kept)
-        err(
-          t(
-            'Encrypted copy saved. The original could not be moved.',
-            'Salinan terenkripsi tersimpan. Berkas asli tidak dapat dipindahkan.',
-          ),
-        )
-      if (res.moved || res.restored) await onChange(res.moved)
+      if (res.failed) {
+        setReport({
+          completed: res.completed,
+          kept: res.kept,
+          failed: res.failed,
+          action,
+        })
+        document.querySelector('.vaultPage')?.scrollTo(0, 0)
+        select(new Set(res.failed.map((f) => f.id)))
+        if (!res.failed.length) {
+          pickSource(false)
+          setFilter('')
+        }
+        if (res.moved.length || res.restored) await onChange(res.moved)
+      }
     } catch {
       err(
         t(
@@ -3930,6 +4102,50 @@ function VaultScreen({
   }
   const id = document.documentElement.lang
   const unlocked = mode === 'open' && !key
+  E(() => {
+    // Only open visible private streams. Keep them out of the shared preview cache.
+    if (!vaultGrid.current) return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const { target, isIntersecting } of entries) {
+          if (isIntersecting) target.src = target.dataset.src
+          else if (target.hasAttribute('src')) {
+            target.removeAttribute('src')
+            target.load()
+          }
+        }
+      },
+      { rootMargin: '120px' },
+    )
+    vaultGrid.current
+      .querySelectorAll('video')
+      .forEach((video) => observer.observe(video))
+    return () => observer.disconnect()
+  }, [unlocked, files, selecting, privateMedia])
+  const source = selecting ? library : files
+  const visible = M(() => {
+    const q = filter.trim().toLowerCase()
+    return q ? source.filter((v) => v.title.toLowerCase().includes(q)) : source
+  }, [source, filter])
+  const selected = source.filter((v) => selection.has(v.id)).map((v) => v.id)
+  const allVisible =
+    visible.length > 0 && visible.every((v) => selection.has(v.id))
+  function toggle(items, value) {
+    select((old) => {
+      const next = new Set(old)
+      for (const item of items) value ? next.add(item.id) : next.delete(item.id)
+      return next
+    })
+  }
+  const checkbox = (v) => (
+    <input
+      type="checkbox"
+      disabled={busy}
+      checked={selection.has(v.id)}
+      aria-label={t('Select ', 'Pilih ') + v.title}
+      onChange={(e) => toggle([v], e.target.checked)}
+    />
+  )
   return (
     <section className={'vaultPage ' + (unlocked ? 'unlocked' : 'locked')}>
       <div className="eventHorizon" aria-hidden="true" />
@@ -4094,6 +4310,8 @@ function VaultScreen({
                   onClick={() => {
                     pickSource(!selecting)
                     setFilter('')
+                    select(new Set())
+                    setReport(null)
                     err('')
                   }}
                 >
@@ -4102,7 +4320,7 @@ function VaultScreen({
                     ? t('Back', 'Kembali')
                     : t('From library', 'Dari koleksi')}
                 </button>
-                {!selecting && (
+                {!selecting && !selected.length && (
                   <button
                     disabled={busy}
                     className="pill primary"
@@ -4112,7 +4330,7 @@ function VaultScreen({
                     {t('Move to Vault', 'Pindahkan ke Vault')}
                   </button>
                 )}
-                {!selecting && (
+                {!selecting && !selected.length && (
                   <button
                     disabled={busy}
                     className="pill"
@@ -4124,87 +4342,184 @@ function VaultScreen({
                 )}
               </div>
             </div>
-            <p>
-              {busy
-                ? t('Processing ', 'Memproses ') + progress + '%'
-                : selecting
-                  ? t(
-                      'Select a video to move or copy into Vault.',
-                      'Pilih video untuk dipindahkan atau disalin ke Vault.',
-                    )
-                  : t(
-                      'Private videos · Use the lock above to leave.',
-                      'Video privat · Klik gembok di atas untuk keluar.',
+            {report && (
+              <div className="vaultReport" role="status">
+                <b>
+                  {report.completed}{' '}
+                  {report.action === 'add'
+                    ? t('copied', 'disalin')
+                    : report.action === 'restore'
+                      ? t('moved out of Vault', 'dikeluarkan dari Vault')
+                      : t('moved to Vault', 'dipindahkan ke Vault')}
+                </b>
+                {!!report.kept.length && (
+                  <p>
+                    {t(
+                      'Encrypted copies saved. Originals still present for ',
+                      'Salinan terenkripsi tersimpan. Berkas asli masih ada untuk ',
                     )}
-            </p>
+                    {report.kept.join(', ')}
+                  </p>
+                )}
+                {!!report.failed.length && (
+                  <details open>
+                    <summary>
+                      {report.failed.length}{' '}
+                      {t(
+                        'failed. Check the files and available space.',
+                        'gagal. Periksa berkas dan ruang penyimpanan.',
+                      )}
+                    </summary>
+                    {report.failed.map((f) => (
+                      <div key={f.id}>
+                        {f.name || t('Missing file', 'Berkas tidak ditemukan')}
+                        {f.exists &&
+                          t(
+                            ' — already exists. Choose a different destination.',
+                            ' — sudah ada. Pilih tujuan lain.',
+                          )}
+                      </div>
+                    ))}
+                  </details>
+                )}
+              </div>
+            )}
+            {(source.length > 0 || busy) && (
+              <div className="vaultBatch">
+                {busy ? (
+                  <>
+                    <span role="status">
+                      {t('Processing ', 'Memproses ')}
+                      {progress}%
+                    </span>
+                    <progress max="100" value={progress} />
+                  </>
+                ) : (
+                  <>
+                    <label>
+                      <input
+                        type="checkbox"
+                        disabled={!visible.length}
+                        checked={allVisible}
+                        ref={(el) => {
+                          if (el)
+                            el.indeterminate =
+                              !allVisible &&
+                              visible.some((v) => selection.has(v.id))
+                        }}
+                        onChange={(e) => toggle(visible, e.target.checked)}
+                      />
+                      {filter.trim()
+                        ? t('Select results', 'Pilih hasil')
+                        : t('Select all', 'Pilih semua')}
+                    </label>
+                    {selected.length ? (
+                      <>
+                        <button
+                          className="vaultClear"
+                          onClick={() => select(new Set())}
+                        >
+                          {selected.length} {t('selected', 'dipilih')}{' '}
+                          <X size={15} />
+                        </button>
+                        {selecting && (
+                          <button
+                            className="pill"
+                            onClick={() => act('add', selected)}
+                          >
+                            {t('Copy', 'Salin')}
+                          </button>
+                        )}
+                        <button
+                          className="pill primary"
+                          onClick={() =>
+                            act(selecting ? 'move' : 'restore', selected, id)
+                          }
+                        >
+                          {selecting ? <Lock /> : <ExternalLink />}
+                          {selecting
+                            ? t('Move to Vault', 'Pindahkan ke Vault')
+                            : t('Move out of Vault', 'Keluarkan dari Vault')}
+                        </button>
+                      </>
+                    ) : (
+                      <small>
+                        {selecting
+                          ? t(
+                              'Choose videos to move or copy into Vault.',
+                              'Pilih video untuk dipindahkan atau disalin ke Vault.',
+                            )
+                          : t(
+                              'Select videos to move them out of Vault.',
+                              'Pilih video untuk dikeluarkan dari Vault.',
+                            )}
+                      </small>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
             {selecting ? (
               <div className="vaultSelect">
                 <input
                   type="search"
+                  disabled={busy}
                   placeholder={t('Search videos', 'Cari video')}
                   value={filter}
                   onChange={(e) => setFilter(e.target.value)}
                 />
-                {library
-                  .filter((v) =>
-                    v.title.toLowerCase().includes(filter.toLowerCase()),
-                  )
-                  .map((v) => (
-                    <div className="row" key={v.id}>
-                      <span>
-                        <b>{v.title}</b>
-                        <small>{v.folder}</small>
-                      </span>
-                      <button
-                        className="pill"
-                        disabled={busy}
-                        onClick={() => act('add', v.id)}
-                      >
-                        {t('Copy', 'Salin')}
-                      </button>
-                      <button
-                        className="pill primary"
-                        disabled={busy}
-                        onClick={() => act('move', v.id, id)}
-                      >
-                        <Lock />
-                        {t('Move to Vault', 'Pindahkan ke Vault')}
-                      </button>
-                    </div>
-                  ))}
-                {!library.length && (
+                {visible.map((v) => (
+                  <label className="row" key={v.id}>
+                    {checkbox(v)}
+                    <span>
+                      <b>{v.title}</b>
+                      <small>{v.folder}</small>
+                    </span>
+                  </label>
+                ))}
+                {!visible.length && (
                   <p>
-                    {t(
-                      'Add a video folder first, or select a file from Vault.',
-                      'Tambahkan folder video atau pilih berkas dari Vault.',
-                    )}
+                    {library.length
+                      ? t('No matching videos', 'Tidak ada video yang cocok')
+                      : t(
+                          'Add a video folder first, or select files from Vault.',
+                          'Tambahkan folder video atau pilih berkas dari Vault.',
+                        )}
                   </p>
                 )}
               </div>
             ) : files.length ? (
-              <div className="vaultGrid">
+              <div className="vaultGrid" ref={vaultGrid}>
                 {files.map((f) => (
                   <article key={f.id}>
                     <button
                       className="vaultFilm"
-                      onClick={() => setPrivate(f)}
+                      aria-label={f.title}
+                      onClick={() =>
+                        selected.length
+                          ? toggle([f], !selection.has(f.id))
+                          : setPrivate(f)
+                      }
                       disabled={busy}
                     >
                       <video
                         muted
                         preload="metadata"
-                        src={'/private/' + f.id + '#t=0.1'}
+                        data-src={'/private/' + f.id + '#t=0.1'}
                       />
-                      <Play />
+                      {!selected.length && <Play />}
                     </button>
                     <div className="row">
+                      {checkbox(f)}
                       <b title={f.title}>{f.title}</b>
-                      <Icon
-                        icon={ExternalLink}
-                        disabled={busy}
-                        label={t('Move out of Vault', 'Keluarkan dari Vault')}
-                        onClick={() => act('restore', f.id)}
-                      />
+                      {!selected.length && (
+                        <Icon
+                          icon={ExternalLink}
+                          disabled={busy}
+                          label={t('Move out of Vault', 'Keluarkan dari Vault')}
+                          onClick={() => act('restore', f.id, id)}
+                        />
+                      )}
                     </div>
                   </article>
                 ))}
@@ -4215,7 +4530,7 @@ function VaultScreen({
                 <h2>{t('Vault is empty', 'Vault kosong')}</h2>
                 <p>
                   {t(
-                    'Choose a video from your library or computer.',
+                    'Choose videos from your library or computer.',
                     'Pilih video dari koleksi atau komputer.',
                   )}
                 </p>
@@ -4252,7 +4567,7 @@ function Panel() {
   )
   const words = sheet && sheet.id === data?.id ? sheet : null
   E(() => {
-    document.body.classList.toggle('reduced', cfg.reduced)
+    document.body.classList.toggle('reduced', !!cfg.reduced)
   }, [cfg.reduced])
   E(() => {
     if (small || !cfg.auto || hold || over) return
@@ -4342,6 +4657,22 @@ function Panel() {
     </div>
   )
 }
-createRoot(document.getElementById('root')).render(
-  location.hash === '#panel' ? <Panel /> : <App />,
-)
+async function mount() {
+  const root = createRoot(document.getElementById('root'))
+  if (location.hash === '#panel') return root.render(<Panel />)
+  if (location.hash === '#floating-lyric') return root.render(<LyricOverlay />)
+  let legacy = null
+  try {
+    legacy = JSON.parse(localStorage.getItem('lists') ?? '[]')
+  } catch {}
+  const playlistState = await api.playlists('load', legacy).catch(() => ({
+    lists: Array.isArray(legacy)
+      ? legacy.filter(
+          (l) => l && Array.isArray(l.ids) && typeof l.title === 'string',
+        )
+      : [],
+    failed: true,
+  }))
+  root.render(<App playlistState={playlistState} />)
+}
+mount()

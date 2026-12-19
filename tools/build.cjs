@@ -55,6 +55,28 @@ for (const file of samples
   fs.copyFileSync('assets/' + file, outdir + '/assets/' + file)
 }
 fs.mkdirSync(outdir + '/bin', { recursive: true })
+if (process.platform === 'win32') {
+  const path = require('node:path')
+  const csc = path.join(
+    process.env.SystemRoot,
+    'Microsoft.NET',
+    'Framework64',
+    'v4.0.30319',
+    'csc.exe',
+  )
+  require('node:child_process').execFileSync(
+    csc,
+    [
+      '/nologo',
+      '/optimize+',
+      '/platform:x64',
+      '/reference:System.Drawing.dll',
+      '/out:' + path.resolve(outdir, 'bin/WindowTracker.exe'),
+      path.resolve('tools/WindowTracker.cs'),
+    ],
+    { windowsHide: true, stdio: 'inherit' },
+  )
+}
 for (const file of [
   'LICENSE',
   'yt-dlp-LICENSE.txt',

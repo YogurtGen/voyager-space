@@ -1,14 +1,8 @@
-import {Vector4 as hn, WebGLRenderer as op,WebGLRenderTarget as gi,LinearFilter as Pn,RGBAFormat as Gi,Scene as Ku,OrthographicCamera as nc,Vector2 as ze,Color as ct,PlaneGeometry as Hs, ShaderMaterial as Li,Mesh as Ui,TextureLoader as Jh} from "three"
+import {preview} from '../previews.jsx'
+import {Vector4 as hn, WebGLRenderer as op,WebGLRenderTarget,LinearFilter as Pn,Scene as Ku,OrthographicCamera as nc,Vector2 as ze,PlaneGeometry as Hs, ShaderMaterial as Li,Mesh as Ui,TextureLoader as Jh} from "three"
 /*! MIT · Copyright (c) UI HUB (@Jainil) · Adapted from the public preview https://cdn.21st.dev/Jainil/image-gallery/default/bundle.1796757652185-fb8b2a99-3601-449d-85b6-38d109474874.html · see THIRD_PARTY.md */
 import * as ge from "react";import * as Wt from "react/jsx-runtime";const l=fn=>fn;
-const   Qd = [
-    { name: "BLACK", rgb: [0.055, 0.055, 0.065] },
-    { name: "RED", rgb: [0.085, 0.05, 0.06] },
-    { name: "GREEN", rgb: [0.059, 0.055, 0.078] },
-    { name: "YELLOW", rgb: [0.08, 0.075, 0.05] },
-    { name: "BLUE", rgb: [0.05, 0.06, 0.09] },
-  ],
-  _p = 0.174,
+const _p = 0.174,
   nR = 0.0046,
   Ta = _p + nR,
   Yv = 3,
@@ -66,36 +60,7 @@ function Xo(o, t, i, r, u, f, h, m) {
   return { x: R + (I - R) * u, y: O + (F - O) * u };
 }
 l(Xo, "cardPt");
-const aR = `
-  varying vec2 vUv;
-  void main() {
-    vUv = uv;
-    gl_Position = vec4(position.xy, 0.0, 1.0);
-  }
-`,
-  rR = `
-  uniform vec3 uBase;
-  varying vec2 vUv;
-
-  float hash12(vec2 p) {
-    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
-    p3 += dot(p3, p3.yzx + 33.33);
-    return fract((p3.x + p3.y) * p3.z);
-  }
-
-  void main() {
-    float dist = clamp(length(vUv - 0.5) * 2.0, 0.0, 1.0);
-    vec3 col = uBase * (1.0 + 0.25 * (1.0 - dist));
-    float grain = (hash12(gl_FragCoord.xy) - 0.5) * 0.012;
-    col += grain + vec3(.015,.047,.108) + vec3(.018,.065,.13) * pow(1.0-vUv.y,2.);
-    vec2 cell = gl_FragCoord.xy/48.0;
-    float star = hash12(floor(cell));
-    float d = length(fract(cell) - vec2(fract(star*12.2),fract(star*7.6)));
-    col += vec3(.89,.95,1.) * smoothstep(.5,.98,star) * (1.-smoothstep(.005,.032,d));
-    gl_FragColor = vec4(col, 1.0);
-  }
-`,
-  sR = `
+const sR = `
   uniform float uX;
   uniform vec2 uRes;
   uniform float uS;
@@ -142,17 +107,13 @@ const aR = `
   uniform sampler2D uTex;
   uniform float uLoaded;
   uniform float uImgAspect;
+  uniform bool uContain;
   uniform float uRev;
-  uniform float uSeed;
   uniform float uHover;
   uniform float uAlpha;
 
   varying vec2 vUv;
   varying vec2 vSize;
-
-  float hash(vec2 p) {
-    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
-  }
 
   vec2 coverUv(vec2 uv, float cardAsp, float imgAsp) {
     if (imgAsp <= 0.0) return uv;
@@ -176,37 +137,27 @@ const aR = `
 
     float cardAsp = vSize.x / max(vSize.y, 1.0);
     vec2 sampleUv = coverUv(vUv, cardAsp, uImgAspect);
-
-    vec2 grid = vec2(5.0, 7.0);
-    vec2 cell = floor(clamp(vUv, 0.0, 0.999) * grid);
-    vec2 cellCenterUv = coverUv((cell + 0.5) / grid, cardAsp, uImgAspect);
-
-    vec3 texCol = uLoaded > 0.0 ? texture2D(uTex, sampleUv).rgb : vec3(0.05);
-    vec3 cellCol = uLoaded > 0.0 ? texture2D(uTex, cellCenterUv).rgb : vec3(0.05);
-
-    float thresh = hash(cell + uSeed) * 0.92 + 0.04;
-    vec3 col;
-    if (thresh > uRev) {
-      col = vec3(0.043, 0.043, 0.058);
-    } else {
-      float distOpen = uRev - thresh;
-      float pixMask = step(distOpen, 0.12) * (1.0 - smoothstep(0.88, 1.0, uRev));
-      vec3 pixCol = mix(texCol, cellCol * 0.8, 0.85);
-      col = mix(texCol, pixCol, pixMask);
+    if (uContain) {
+      float ratio = cardAsp / uImgAspect;
+      sampleUv = (vUv - 0.5) * max(vec2(1.0), vec2(ratio, 1.0 / ratio)) + 0.5;
+      if (any(greaterThan(abs(sampleUv - 0.5), vec2(0.5)))) discard;
     }
 
-    col *= 1.0 + 0.08 * uHover;
-    gl_FragColor = vec4(mix(vec3(0.035,0.08,0.15), col, uLoaded), alpha);
+    // Fade premultiplied RGBA together so cutouts reveal the live background.
+    vec4 photo = texture2D(uTex, sampleUv);
+    photo.rgb *= 1.0 + 0.08 * uHover;
+    float fade = smoothstep(0.0, 1.0, min(uLoaded, uRev));
+    gl_FragColor = photo * (alpha * fade);
   }
-`,
-  lR = `
+`;
+const glassVertex = `
   varying vec2 vUv;
   void main() {
     vUv = uv;
     gl_Position = vec4(position.xy, 0.0, 1.0);
   }
 `,
-  uR = `
+  glassFragment = `
   uniform sampler2D tScene;
   uniform vec2 uRes;
   uniform float uTime;
@@ -230,8 +181,24 @@ const aR = `
     float sd = sdRoundedBox(centerP, halfB, cornerR);
     float d = max(0.0, -sd);
 
-    float rim = 0.17 * minDim * (1.0 + 0.30 * smoothstep(0.25, 0.0, uv.y));
+    float rim = 0.17 * minDim * (1.0 + 0.30 * (1.0 - smoothstep(0.0, 0.25, uv.y)));
     float t = clamp(1.0 - d / rim, 0.0, 1.0);
+
+    float k = clamp(
+      min(
+        min(uv.x, 1.0 - uv.x) / 0.12,
+        min(uv.y / 0.19, (1.0 - uv.y) / 0.09)
+      ),
+      0.0,
+      1.0
+    );
+    float mask = pow(1.0 - k, 1.7);
+
+    // Keep the center pixel-exact and skip the edge samples there.
+    if (t == 0.0 && mask == 0.0) {
+      gl_FragColor = texture2D(tScene, uv);
+      return;
+    }
 
     float eps = 1.0;
     float dX = sdRoundedBox(centerP + vec2(eps, 0.0), halfB, cornerR) -
@@ -244,15 +211,16 @@ const aR = `
     vec2 disp = n * (t * t * rim * 0.46);
     float spread = t * t * t * 0.003 * minDim;
 
-    vec3 col = vec3(0.0);
+    vec4 col = vec4(0.0);
     for (int i = -2; i <= 2; i++) {
       vec2 tOff = tang * (float(i) * spread);
       vec2 uvR = clamp((px - disp * 1.06 + tOff) / uRes, 0.001, 0.999);
       vec2 uvG = clamp((px - disp * 1.00 + tOff) / uRes, 0.001, 0.999);
       vec2 uvB = clamp((px - disp * 0.94 + tOff) / uRes, 0.001, 0.999);
-      col.r += texture2D(tScene, uvR).r;
-      col.g += texture2D(tScene, uvG).g;
-      col.b += texture2D(tScene, uvB).b;
+      vec4 red = texture2D(tScene, uvR);
+      vec4 green = texture2D(tScene, uvG);
+      vec4 blue = texture2D(tScene, uvB);
+      col += vec4(red.r, green.g, blue.b, max(red.a, max(green.a, blue.a)));
     }
     col /= 5.0;
 
@@ -268,23 +236,16 @@ const aR = `
     lb = smoothstep(0.32, 0.9, lb);
     lg *= 1.0 - 0.65 * lr;
 
-    float k = clamp(
-      min(
-        min(uv.x, 1.0 - uv.x) / 0.12,
-        min(uv.y / 0.19, (1.0 - uv.y) / 0.09)
-      ),
-      0.0,
-      1.0
-    );
-    float mask = pow(1.0 - k, 1.7);
-
     vec3 L = vec3(lr, lg, lb);
     vec3 light = L + vec3(0.16, 0.15, 0.34);
     float lum = dot(light, vec3(0.299, 0.587, 0.114));
     light = mix(light, vec3(lum), 0.12);
 
-    col += light * mask * 0.34;
-    gl_FragColor = vec4(col, 1.0);
+    // Keep the output premultiplied. The CSS stars remain visible through
+    // transparent cutouts, including between refracted color channels.
+    vec3 glow = light * mask * 0.34;
+    vec3 rgb = min(col.rgb + glow, vec3(1.0));
+    gl_FragColor = vec4(rgb, max(col.a, max(rgb.r, max(rgb.g, rgb.b))));
   }
 `;
 function cR({
@@ -293,21 +254,20 @@ function cR({
   brandName: i = "VEKTOR",
   studioCode: r = "VZX",
   copyrightText: u = "©2026",
-  initialPalette: f = "GREEN",
   className: h = "",
 }) {
   var Qe;
-  const m = o.length * Yv,
+  const catalogue = ge.useRef(o)
+  catalogue.current = o
+  const m = 13,
     g = m * Ta,
     p = ge.useRef(null),
     _ = ge.useRef(null),
     M = ge.useRef(null),
     v = ge.useRef([]),
-    T = Qd.find((Vt) => Vt.name === f) ?? Qd[2],
     [R, N] = ge.useState(0),
     [S, y] = ge.useState(!1),
     [U, V] = ge.useState(!1),
-    [O, I] = ge.useState(T.name),
     [F, E] = ge.useState(null),
     [D, tt] = ge.useState(null),
     [q, Z] = ge.useState(!1),
@@ -318,7 +278,6 @@ function cR({
     ot = ge.useRef(!1),
     J = ge.useRef(0),
     w = ge.useRef(0),
-    k = ge.useRef([T.rgb[0], T.rgb[1], T.rgb[2]]),
     pt = ge.useRef(null),
     vt = ge.useRef(null),
     K = ge.useRef([]),
@@ -406,9 +365,6 @@ function cR({
         return ((z.current = Jt), Jt && Ht(660, !0), Jt);
       });
     }, [Ht]),
-    Ie = ge.useCallback((Vt) => {
-      (I(Vt.name), (k.current = [Vt.rgb[0], Vt.rgb[1], Vt.rgb[2]]));
-    }, []),
     _e = ge.useCallback(() => {
       if (H.current || ot.current) return;
       const Vt = 3 + Math.floor(Math.random() * 4);
@@ -423,40 +379,40 @@ function cR({
       if (!Vt) return;
       let Jt = Vt.clientWidth,
         ce = Vt.clientHeight,
-        ve = Math.min(window.devicePixelRatio || 1, 2);
+        ve = Math.min(window.devicePixelRatio || 1, 1.25);
       const Ne = new op({
         canvas: Vt,
         antialias: !0,
-        alpha: !1,
+        // Render photos over the same black star field as the timeline.
+        alpha: true,
         powerPreference: "high-performance",
       });
       (Ne.setPixelRatio(ve), Ne.setSize(Jt, ce, !1), (Ne.autoClear = !0));
-      const Xe = new gi(
-          Math.max(1, Math.round(Jt * ve)),
-          Math.max(1, Math.round(ce * ve)),
-          { minFilter: Pn, magFilter: Pn, format: Gi },
-        ),
-        Y = new Ku(),
+      const Y = new Ku(),
         In = new nc(-1, 1, 1, -1, -10, 10),
-        Oe = new ze(Jt, ce),
-        fe = new ct(...k.current),
-        wt = new Hs(2, 2),
-        Re = new Li({
-          uniforms: { uBase: { value: fe } },
-          vertexShader: aR,
-          fragmentShader: rR,
-          depthTest: !1,
-          depthWrite: !1,
-        }),
-        te = new Ui(wt, Re);
-      ((te.renderOrder = 0), (te.frustumCulled = !1), Y.add(te));
+        Oe = new ze(Jt, ce);
+      const buffer = new WebGLRenderTarget(Vt.width, Vt.height, { depthBuffer: false });
+      const glassScene = new Ku();
+      const glass = new Li({
+        uniforms: {
+          tScene: { value: buffer.texture },
+          uRes: { value: Oe },
+          uTime: { value: 0 },
+        },
+        vertexShader: glassVertex,
+        fragmentShader: glassFragment,
+        depthTest: false,
+        depthWrite: false,
+      });
+      const screen = new Ui(new Hs(2, 2), glass);
+      screen.frustumCulled = false;
+      glassScene.add(screen);
       const re = new Jh();
       re.setCrossOrigin("anonymous");
-      const L = Array(o.length).fill(null),
-        b = Array(o.length).fill(0.68),
+      const L = Array(m).fill(null),
         $ = new Hs(1, 1, 48, 1),
         St = [],
-        _t = new Array(o.length).fill(o.length);
+        _t = [];
       for (let Xt = 0; Xt < m; Xt++) {
         const oe = Xt % o.length,
           le = Qv(oe, Jt, ce),
@@ -474,14 +430,15 @@ function cR({
               uTex: { value: null },
               uLoaded: { value: 0 },
               uImgAspect: { value: 0.68 },
+              uContain: { value: false },
               uRev: { value: 0 },
-              uSeed: { value: Xt * 1.37 + 0.23 },
               uHover: { value: 0 },
               uAlpha: { value: 1 },
             },
             vertexShader: sR,
             fragmentShader: oR,
             transparent: !0,
+            premultipliedAlpha: true,
             depthTest: !1,
             depthWrite: !1,
           }),
@@ -504,54 +461,38 @@ function cR({
           gridRect: le,
         });
       }
-      o.forEach((Xt, oe) => {
-        re.load(
-          Xt.src,
-          (le) => {
-            if (ri) { le.dispose(); return; }
-            ((le.minFilter = Pn),
-              (le.magFilter = Pn),
-              (le.generateMipmaps = !1),
-              (L[oe] = le));
-            const xe = le.image;
-            xe && xe.width && xe.height && (b[oe] = xe.width / xe.height);
-            for (const cn of St)
-              cn.expIdx === oe &&
-                ((cn.mat.uniforms.uTex.value = le),
-                (cn.loadedAt = performance.now()),
-                (cn.mat.uniforms.uImgAspect.value = b[oe]));
-          },
-          void 0,
-          () => {},
-        );
-      });
-      const Ct = new Ku(),
-        Ot = new Li({
-          uniforms: {
-            tScene: { value: Xe.texture },
-            uRes: { value: Oe },
-            uTime: { value: 0 },
-          },
-          vertexShader: lR,
-          fragmentShader: uR,
-          depthTest: !1,
-          depthWrite: !1,
-        }),
-        ht = new Ui(wt, Ot);
-      ((ht.frustumCulled = !1), Ct.add(ht));
-      const mt = l(() => {
-        for (let Xt = 0; Xt < o.length; Xt++) {
-          let oe = Xt,
-            le = 1 / 0;
-          for (let xe = 0; xe < Yv; xe++) {
-            const cn = xe * o.length + Xt,
-              En = Math.abs(Jd(cn * Ta - w.current, g));
-            En < le && ((le = En), (oe = cn));
-          }
-          _t[Xt] = oe;
-        }
-      }, "selectGridWinners");
-      ((yt.current = mt), mt());
+      // Recycle a fixed ring of meshes as the user moves through the full library.
+      function loadSlot(slot,index) {
+        const card=St[slot],item=catalogue.current[index]
+        if(card.current===item)return
+        card.current=item
+        card.expIdx=index
+        if(v.current[slot])v.current[slot].textContent=item.label
+        card.task?.abort()
+        const task=card.task=new AbortController()
+        const uniforms=card.mat.uniforms
+        uniforms.uLoaded.value=0
+        uniforms.uContain.value=/\.(png|webp)$/i.test(item.name)
+        card.loadedAt=0
+        L[slot]?.dispose()
+        L[slot]=null
+        uniforms.uTex.value=null
+        preview(item,task.signal,400).then(src=>{
+          if(!src || task.signal.aborted)return
+          re.load(src,texture=>{
+            if(task.signal.aborted){texture.dispose();return}
+            // Premultiply before linear filtering to avoid color bleed at alpha edges.
+            texture.premultiplyAlpha=true
+            texture.minFilter=texture.magFilter=Pn
+            texture.generateMipmaps=false
+            L[slot]=texture
+            uniforms.uTex.value=texture
+            uniforms.uImgAspect.value=texture.image.width/texture.image.height
+            wake()
+            card.loadedAt=performance.now()
+          })
+        })
+      }
       const Lt = l(() => {
         const Xt = performance.now();
         for (let oe = 0; oe < St.length; oe++) {
@@ -589,13 +530,10 @@ function cR({
         jt = l(() => {
           ((Jt = Vt.clientWidth),
             (ce = Vt.clientHeight),
-            (ve = Math.min(window.devicePixelRatio || 1, 2)),
+            (ve = Math.min(window.devicePixelRatio || 1, 1.25)),
             Ne.setPixelRatio(ve),
             Ne.setSize(Jt, ce, !1),
-            Xe.setSize(
-              Math.max(1, Math.round(Jt * ve)),
-              Math.max(1, Math.round(ce * ve)),
-            ),
+            buffer.setSize(Vt.width, Vt.height),
             Oe.set(Jt, ce));
           const Xt = Jt < 760;
           for (let oe = 0; oe < St.length; oe++) {
@@ -645,7 +583,7 @@ function cR({
         ii = l((Xt) => {
           if (Rt && ((Rt = !1), !ot.current && bt < 6)) {
             const oe = Gt(Xt.clientX, Xt.clientY);
-            oe !== -1 && o[St[oe].expIdx].open();
+            oe !== -1 && St[oe].current?.open();
           }
         }, "onPointerUp"),
         Ua = l(() => {
@@ -680,15 +618,21 @@ function cR({
         ri = !1,
         wn = performance.now(),
         Kn = wn;
+      let previous=catalogue.current,awakeUntil=performance.now()+2200
+      const wake=()=>{awakeUntil=performance.now()+1600}
+      const inputs=["pointermove" ,"wheel","pointerdown","pointerup","keydown","resize"]
+      for(const key of inputs)window.addEventListener(key,wake,{passive:true})
       const rn = l((Xt) => {
           if (ri) return;
+          if(previous!==catalogue.current){previous=catalogue.current;wake()}
+          const o=catalogue.current
+          if(Xt>awakeUntil && Math.abs(J.current-w.current)<.0001){
+            ai=requestAnimationFrame(rn)
+            return
+          }
           const oe = Math.min((Xt - Kn) / 1e3, 0.05);
           Kn = Xt;
-          const le = (Xt - wn) / 1e3,
-            xe = k.current;
-          ((fe.x += (xe[0] - fe.x) * 0.05),
-            (fe.y += (xe[1] - fe.y) * 0.05),
-            (fe.z += (xe[2] - fe.z) * 0.05));
+          const le = (Xt - wn) / 1e3;
           const cn = 1 - Math.pow(1 - 0.12, oe * 30);
           w.current += (J.current - w.current) * cn;
           const En = H.current ? 1 : 0;
@@ -699,6 +643,10 @@ function cR({
             const P = St[A],
               st = Jd(A * Ta - w.current, g);
             P.xNorm = st;
+            const position=Math.round((st+w.current)/Ta)
+            const index=((position%o.length)+o.length)%o.length
+            loadSlot(A,index)
+            P.mesh.visible=Math.abs(st)<.73;
             const j = Math.abs(st);
             j < Ni && ((Ni = j), (vi = A));
             const nt = gt === A ? 1 : 0;
@@ -756,6 +704,7 @@ function cR({
           const si = St[vi].expIdx;
           si !== ft && ((ft = si), N(si), Ht(1400));
           const Qn = Math.abs(J.current - w.current);
+          if(Qn>.001)wake()
           _.current &&
             (Qn > 0.004
               ? (Ut % 3 === 0 && (_.current.textContent = iR()), Ut++)
@@ -765,13 +714,13 @@ function cR({
             const A = Math.min(4, 1 + Qn * 9);
             Math.abs(Oi.playbackRate - A) > 0.05 && (Oi.playbackRate = A);
           }
-          (Ne.setRenderTarget(Xe),
-            Ne.clear(),
-            Ne.render(Y, In),
-            (Ot.uniforms.uTime.value = le),
-            Ne.setRenderTarget(null),
-            Ne.render(Ct, In),
-            (ai = requestAnimationFrame(rn)));
+          // Advance only on active frames, avoiding jumps after the idle pause.
+          glass.uniforms.uTime.value += oe;
+          Ne.setRenderTarget(buffer);
+          Ne.render(Y, In);
+          Ne.setRenderTarget(null);
+          Ne.render(glassScene, In);
+          ai = requestAnimationFrame(rn);
         }, "tick"),
         Na = l(() => {
           ri ||
@@ -794,17 +743,17 @@ function cR({
             Vt.removeEventListener("pointerleave", Ua),
             window.removeEventListener("keydown", _i),
             Vt.removeEventListener("webglcontextlost", La));
-          for (const Xt of St) Xt.mat.dispose();
+          for(const key of inputs)window.removeEventListener(key,wake)
+          for (const Xt of St){Xt.task?.abort();Xt.mat.dispose()}
           for (const Xt of L) Xt && Xt.dispose();
-          ($.dispose(),
-            wt.dispose(),
-            Re.dispose(),
-            Ot.dispose(),
-            Xe.dispose(),
-            Ne.dispose());
+          $.dispose();
+          screen.geometry.dispose();
+          glass.dispose();
+          buffer.dispose();
+          Ne.dispose();
         }
       );
-    }, [Ke, o, ne, Ht, g, m]));
+    }, [Ke, ne, Ht, g, m]));
   const ke = D !== null ? o[D] : null,
     ln = Math.max(1, o.length - 1);
   return Wt.jsxs("div", {
@@ -827,7 +776,7 @@ function cR({
               }, "ref"),
               className: "card-label",
               style: { opacity: 0 },
-              children: o[Jt % o.length].label,
+              children: "",
             },
             Jt,
           ),
@@ -852,7 +801,7 @@ function cR({
             children: Wt.jsx("button", {
               type: "button",
               className: "ui-link",
-              onClick: $t,
+              onClick: ()=>onTools('grid'),
               children: tLabel("LIST/GRID","DAFTAR/KISI"),
             }),
           }),
@@ -1037,25 +986,6 @@ function cR({
           Wt.jsx("div", {
             className: "footer-item footer-copy ui-small",
             children: u,
-          }),
-          Wt.jsx("div", {
-            className: "footer-palette",
-            role: "group",
-            "aria-label": "Background palette",
-            children: Qd.map((Vt) => {
-              const Jt = O === Vt.name;
-              return Wt.jsx(
-                "button",
-                {
-                  type: "button",
-                  className: `palette-btn ${Jt ? "is-active" : ""}`,
-                  onClick: l(() => Ie(Vt), "onClick"),
-                  "aria-pressed": Jt,
-                  children: Jt ? `▪ ${Vt.name}` : Vt.name,
-                },
-                Vt.name,
-              );
-            }),
           }),
         ],
       }),

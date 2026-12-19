@@ -1,0 +1,711 @@
+@font-face {
+  font-family: 'Architects Daughter';
+  src: url('../node_modules/@fontsource/architects-daughter/files/architects-daughter-latin-400-normal.woff2');
+}
+.floatSurface {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  overflow: hidden;
+  pointer-events: none;
+}
+.floatAnchor {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: max-content;
+  max-width: 34cqw;
+  font-size: calc(min(3.6cqh, 2.5cqw) * var(--lyric-size) * var(--fit));
+  text-align: center;
+  color: white;
+  overflow-wrap: anywhere;
+}
+.floatText {
+  transform-origin: center;
+  line-height: 1.18;
+}
+.floatText.paper {
+  font-family: Caveat, 'Segoe Print', cursive;
+  color: #191919;
+  max-width: 6.8em;
+  font-size: 1.22em;
+}
+.paper .floatLine {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.15em 0.22em;
+  filter: drop-shadow(0 0.065em 0.065em #0006);
+}
+.paper .floatLine span {
+  display: block;
+  min-width: 0;
+  transform: translateY(var(--lift)) rotate(var(--turn));
+}
+.paper .floatLine span:nth-child(3n) {
+  font-size: 1.13em;
+}
+.paper .floatLine b,
+.floatStyles b.paper {
+  display: block;
+  font-weight: 620;
+  background: linear-gradient(
+    109deg,
+    #eae8dc,
+    #fffefa 36%,
+    #f9f8ed 85%,
+    #e9e4d4
+  );
+  color: #191919;
+  line-height: 1.12;
+  padding: 0.015em 0.18em 0.08em;
+  clip-path: polygon(
+    0 8%,
+    6% 4%,
+    17% 6%,
+    22% 1%,
+    43% 3%,
+    59% 0,
+    78% 4%,
+    95% 0,
+    99% 12%,
+    97% 28%,
+    100% 49%,
+    98% 67%,
+    100% 91%,
+    95% 99%,
+    74% 96%,
+    58% 100%,
+    40% 97%,
+    22% 100%,
+    3% 95%,
+    0 84%,
+    2% 64%,
+    0 31%
+  );
+}
+.paper .floatLine b.on {
+  animation: paperDrop 175ms cubic-bezier(0.2, 0.78, 0.25, 1) both;
+}
+@keyframes paperDrop {
+  from {
+    opacity: 0.94;
+    transform: translate(0.09em, 0.25em) rotate(13deg) scale(0.84);
+  }
+  68% {
+    opacity: 1;
+    transform: translateY(-0.05em) rotate(-4deg) scale(1.07);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.floatText.glass,
+.floatStyles b.glass {
+  background: #10141edb;
+  border: 1px solid #fff4;
+  border-radius: 0.52em;
+  font-weight: 600;
+  padding: 0.34em 0.6em;
+  box-shadow: 0 0.25em 0.7em #0003;
+}
+.floatText.neon,
+.floatStyles b.neon {
+  text-shadow:
+    0 1px 3px #12102b,
+    0 0 0.22em #4edfff,
+    0 0 0.5em #3584ff,
+    0 0 0.8em #6782ff;
+  font-weight: 800;
+  color: #ecfdff;
+}
+.floatStyles b.classic {
+  font-weight: 700;
+  color: white;
+  text-shadow:
+    0 0.04em 0.13em #000,
+    0 0 0.07em #000;
+  -webkit-text-stroke: 0.065em #101010;
+  paint-order: stroke fill;
+}
+.floatAnchor.classicAnchor {
+  max-width: none;
+  font-size: calc(min(4.2cqh, 2.7cqw) * var(--lyric-size));
+}
+.classic .verseWindow {
+  width: min(13em, 76cqw);
+  height: 6.6em;
+  font-size: inherit;
+  overflow: hidden;
+  animation: none;
+  text-shadow:
+    0 0.035em 0.1em #000,
+    0 0 0.24em #000a;
+}
+.classic .classicRail {
+  position: absolute;
+  top: 50%;
+  width: 100%;
+}
+.classic .verseWindow .verseLine {
+  padding-block: 0.36em;
+}
+.floatAnchor.driftAnchor {
+  max-width: none;
+  font-size: calc(min(8.3cqh, 4.7cqw) * var(--lyric-size));
+}
+.floatText.drift,
+.floatStyles b.drift {
+  font-family: 'Architects Daughter', 'Segoe Print', cursive;
+  font-weight: 400;
+}
+.drift .floatLine {
+  width: 6.65em;
+  max-width: 80cqw;
+}
+.driftGroup {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.25em 0.39em;
+  line-height: 1.13;
+  transition: transform 340ms cubic-bezier(0.16, 0.72, 0.22, 1);
+}
+.driftGroup span {
+  min-width: 0;
+  transform: translateY(var(--lift)) rotate(var(--turn)) scaleX(0.93);
+}
+.driftGroup span:nth-child(3n + 1) {
+  font-size: 1.08em;
+}
+.driftGroup span:nth-child(4n + 2) {
+  font-size: 0.93em;
+}
+.driftGroup b {
+  display: block;
+  font-weight: 400;
+  text-shadow:
+    0 0.025em 0.062em #160d16ad,
+    0 0 0.15em #12081470;
+}
+.driftGroup b.arriving {
+  animation: driftWord 310ms cubic-bezier(0.16, 0.7, 0.24, 1) both;
+}
+@keyframes driftWord {
+  from {
+    opacity: 0.2;
+    transform: translate(var(--side), 1.52em) rotate(var(--swing)) scale(1.14);
+  }
+  75% {
+    opacity: 1;
+    transform: translateY(-0.06em) rotate(-3deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.floatAnchor.prismAnchor {
+  max-width: none;
+  font-size: calc(min(22cqh, 12cqw) * var(--lyric-size));
+  white-space: nowrap;
+}
+.floatText.prism {
+  line-height: 1.06;
+}
+.floatText.prism .floatLine,
+.floatStyles b.prism {
+  --tint: var(--prism-color, #aa23ff);
+  text-transform: uppercase;
+  font-family: Inter, DM, sans-serif;
+  font-variation-settings: 'wght' 900;
+  font-weight: 900;
+  letter-spacing: 0.026em;
+  padding: 0 0.06em 0 0.02em;
+  color: transparent;
+}
+.floatText.prism .floatLine::before,
+.floatStyles b.prism {
+  background:
+    linear-gradient(
+        112deg,
+        transparent 22%,
+        #fff7fe9c 39%,
+        transparent 48%,
+        #08051166 70%,
+        transparent 82%
+      )
+      0 50% / 190% 100%,
+    linear-gradient(
+      175deg,
+      color-mix(in srgb, var(--tint) 36%, black) 3%,
+      var(--tint) 24%,
+      color-mix(in srgb, var(--tint), white) 49%,
+      color-mix(in srgb, var(--tint) 65%, black) 54%,
+      var(--tint) 75%,
+      color-mix(in srgb, var(--tint) 43%, black) 96%
+    );
+  background-clip: text;
+}
+.floatText.prism .floatLine {
+  letter-spacing: max(0.026em, 2px);
+  position: relative;
+  animation: prismCut 130ms cubic-bezier(0.18, 0.8, 0.27, 1) both;
+}
+.floatText.prism .floatLine::before {
+  content: attr(data-word);
+  position: absolute;
+  inset: 0;
+  padding: inherit;
+  opacity: var(--prism-fill);
+  animation: prismShine 650ms cubic-bezier(0.2, 0.52, 0.5, 1) both;
+}
+/* Invert the actual client image first, then colorize its luminosity.
+   An Electron overlay can't blend directly with a different native window. */
+.floatText.prism .floatLine.inverseLive::before {
+  --wash: color-mix(in srgb, var(--tint) 24%, transparent);
+  background-image:
+    linear-gradient(var(--wash), var(--wash)),
+    linear-gradient(var(--tint), var(--tint)), linear-gradient(white, white),
+    var(--prism-image);
+  background-blend-mode: normal, color, difference, normal;
+  background-size: cover, cover, cover, var(--scene-size);
+  background-position: center, center, center, var(--scene-offset);
+  background-repeat: no-repeat;
+  filter: contrast(1.3);
+  animation: none;
+}
+.floatText.prism .floatLine::after {
+  content: attr(data-word);
+  position: absolute;
+  inset: 0;
+  padding: inherit;
+  color: white;
+  filter: var(--prism-rim);
+}
+@keyframes prismCut {
+  from {
+    transform: translateX(-0.12em) scaleX(1.1);
+    filter: blur(0.035em);
+  }
+  to {
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes prismShine {
+  from {
+    background-position:
+      100% 50%,
+      center;
+  }
+  to {
+    background-position:
+      0 50%,
+      center;
+  }
+}
+.floatText:not(.paper, .prism, .drift, .classic) .floatLine {
+  animation: floatIn 0.12s ease-out;
+}
+@keyframes floatIn {
+  from {
+    opacity: 0.94;
+    transform: translateY(0.07em);
+  }
+}
+.floatSurface.quiet *,
+.floatSurface.quiet *::before,
+.floatPreview .floatText:not(.paper, .prism) .floatLine {
+  animation: none !important;
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .floatSurface *,
+  .floatSurface *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.app .modal:has(.floatSetup) {
+  width: min(514px, 94vw);
+  max-height: 94vh;
+}
+.app .modal:has(.floatSetup) > .top:first-child {
+  padding: 10px 12px 6px 18px;
+}
+.app .modal:has(.floatSetup) h2 {
+  font-size: 18px;
+}
+.modalBody:has(.floatSetup) {
+  padding: 0 18px 15px;
+}
+.floatSetup {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.floatTarget,
+.floatHint,
+.floatBottom {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.floatTarget {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.modal .floatTarget select {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  height: 36px;
+}
+.floatTarget select > button {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  justify-content: flex-start;
+}
+.floatTarget selectedcontent {
+  min-width: 0;
+  width: 100%;
+  display: block;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.modal .floatTarget select::picker(select) {
+  max-width: min(480px, 86vw);
+}
+.app .modal .floatTarget select option {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.floatTarget .floatRefresh {
+  white-space: nowrap;
+}
+.floatDesk {
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: #030915;
+  border: 1px solid #ffffff20;
+  overflow: hidden;
+}
+.floatPreview {
+  position: relative;
+  cursor: move;
+  overflow: hidden;
+  touch-action: none;
+  border-inline: 1px solid #fff2;
+  background:
+    url('/assets/stars.svg') center/740px,
+    radial-gradient(ellipse at 20% 130%, #285b92, transparent 76%),
+    linear-gradient(110deg, #0b1931, #1c3454 58%, #18243b);
+}
+.floatPreview.hasWindow {
+  background: #080b12;
+}
+.floatPreview img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  user-select: none;
+}
+.floatPreview:not(.hasWindow):before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      transparent calc(50% - 0.5px),
+      #ffffff21 50%,
+      transparent calc(50% + 0.5px)
+    ),
+    linear-gradient(
+      transparent calc(50% - 0.5px),
+      #ffffff21 50%,
+      transparent calc(50% + 0.5px)
+    );
+}
+.floatPreview .floatLine {
+  outline: 1px dashed #deff;
+  outline-offset: 0.44em;
+}
+.floatPreview .prism .floatLine {
+  outline-offset: 0.16em;
+  outline-color: #ddeeff80;
+}
+.floatPreview.hasWindow .floatText:not(.prism, .drift, .classic) .floatLine {
+  box-shadow: 0 0 0 calc(0.44em + 1px) #071b372e;
+}
+.floatHint,
+.floatSetup small {
+  font: 400 12px DM;
+  color: #ffffffbc;
+  line-height: 1.45;
+}
+.floatHint span,
+.floatBottom .pill {
+  margin-left: auto;
+}
+.floatStyles,
+.floatAngles {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: 1.45fr repeat(5, minmax(0, 1fr));
+}
+.floatStyles button {
+  gap: 4px;
+  font: 500 12px DM;
+  border: 1px solid #ffffff21;
+  border-radius: 11px;
+  padding: 4px 2px;
+  height: 34px;
+  background: #ffffff05;
+}
+@media (max-width: 530px) {
+  .floatStyles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.floatStyles button:hover {
+  background: #ffffff12;
+}
+.floatStyles button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--gold) 13%, transparent);
+  border-color: var(--gold);
+}
+.floatStyles b {
+  font-size: 14px;
+  line-height: 19px;
+}
+.floatStyles b.paper {
+  font: 650 15px/1.15 Caveat;
+  transform: rotate(-8deg);
+}
+.floatStyles b.glass {
+  padding: 0 0.3em;
+  line-height: 18px;
+}
+.invertOptions {
+  display: grid;
+  gap: 5px;
+}
+.invertPalette,
+.invertPalette label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font: 550 13px DM;
+}
+.invertPalette span {
+  margin-right: 4px;
+}
+.invertPalette button {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  color: #070511;
+  padding: 0;
+}
+.invertPalette button[aria-pressed='true'] {
+  outline: 1.5px solid white;
+  outline-offset: 2px;
+}
+.invertPalette label {
+  position: relative;
+  margin-left: auto;
+  border: 1px solid #ffffff30;
+  border-radius: 9px;
+  padding: 5px 9px;
+  font: 500 12px monospace;
+  cursor: pointer;
+}
+.invertPalette label::before {
+  content: '';
+  border-radius: 50%;
+  width: 15px;
+  height: 15px;
+  background: conic-gradient(
+    #ff7373,
+    #ffe37b,
+    #74ffc8,
+    #61acff,
+    #ce75ff,
+    #ff7373
+  );
+}
+.invertPalette label:focus-within {
+  outline: 2px solid var(--gold);
+}
+.invertPalette input[type='color'] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+}
+.floatAngles {
+  grid-template-columns: 1fr 1fr;
+  margin: 10px 0 0;
+  gap: 6px 20px;
+}
+.floatAngles label {
+  font: 500 13px DM;
+}
+.floatOpacity {
+  grid-column: 1 / -1;
+}
+.floatAngles output {
+  float: right;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+.floatAngles input[type='range'] {
+  display: block;
+  width: 100%;
+  height: 17px;
+  margin: 5px 0 0;
+  accent-color: var(--gold);
+  cursor: pointer;
+}
+.floatBottom {
+  border-top: 1px solid #fff2;
+  padding-top: 12px;
+}
+.floatBottom button {
+  gap: 7px;
+}
+.app .modal button.floatEntry {
+  margin: 6px 0 10px;
+  width: 100%;
+  padding: 8px 10px;
+  justify-content: flex-start;
+  gap: 10px;
+  color: var(--fg);
+  font: 550 13px DM;
+  background: #ffffff0a;
+  border-radius: 12px;
+  border: 1px solid #ffffff20;
+}
+.app .modal button.floatEntry:hover {
+  background: #ffffff16;
+}
+.floatEntry .status {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--gold);
+}
+.floatLaunch.icon {
+  position: relative;
+}
+.floatLaunch span {
+  display: none;
+}
+.floatLaunch[data-running='true'] {
+  color: var(--gold);
+}
+.floatLaunch[data-running='true']::after {
+  content: '';
+  position: absolute;
+  bottom: 1px;
+  left: calc(50% - 2px);
+  width: 4px;
+  height: 4px;
+  background: currentColor;
+  border-radius: 50%;
+}
+.catLyricHead .floatLaunch {
+  width: auto;
+  height: 26px;
+  padding: 0 6px;
+  gap: 4px;
+  font: 550 11px DM;
+  white-space: nowrap;
+  border-radius: 6px;
+  color: white;
+  background: #ffffff12;
+}
+.catLyricHead .floatLaunch:hover,
+.catLyricHead .floatLaunch[data-running='true'] {
+  background: #ffffff28;
+}
+.catLyricHead .floatLaunch span {
+  display: inline;
+}
+.catLyricHead .floatLaunch svg {
+  width: 15px;
+}
+.floatRefresh,
+.floatAdjust summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  font: 550 12px DM;
+}
+.floatRefresh {
+  color: var(--gold);
+  padding: 7px 4px;
+}
+.floatRefresh:hover {
+  color: white;
+}
+.floatAdjust summary {
+  list-style: none;
+  padding: 5px 0;
+  font-size: 13px;
+}
+.floatAdjust summary:hover {
+  color: var(--gold);
+}
+.floatAdjust summary span {
+  margin-left: auto;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: #ffffffac;
+}
+.floatAdjust[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.floatBottom {
+  padding-top: 9px;
+}
+.floatBottom button,
+.floatBottom button.pill {
+  font-size: 13px;
+  height: 34px;
+}
+.floatBottom button.pill {
+  padding-inline: 14px;
+}
+.floatBottom button.pill svg {
+  width: 16px;
+}
+@media (max-width: 1020px) {
+  .catLyricHead .floatLaunch svg {
+    display: none;
+  }
+}
+@media (max-height: 750px) {
+  .floatSetup {
+    gap: 7px;
+  }
+  .floatPreview {
+    max-height: 28vh;
+    max-width: calc(28vh * var(--aspect));
+  }
+  .floatSetup:has(details[open]) .floatPreview {
+    max-height: 22vh;
+    max-width: calc(22vh * var(--aspect));
+  }
+}

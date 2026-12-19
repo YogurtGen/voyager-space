@@ -492,6 +492,7 @@ export function Catalogue({
   seek,
   reduced,
   lyrics,
+  overlayLaunch,
   now,
   shuffle,
   random,
@@ -996,10 +997,13 @@ export function Catalogue({
                 })}
               </div>
               <div className="catLyrics">
-                <button onClick={lyrics}>
-                  <Mic2 size={16} />
-                  {t('Lyrics', 'Lirik')}
-                </button>
+                <div className="catLyricHead">
+                  <button onClick={lyrics}>
+                    <Mic2 size={16} />
+                    {t('Lyrics', 'Lirik')}
+                  </button>
+                  {overlayLaunch}
+                </div>
                 {lyric.trim() ? (
                   <Lines
                     key={x.id}

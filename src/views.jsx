@@ -22,6 +22,8 @@ import {
   SkipForward,
   Shuffle,
 } from 'lucide-react'
+import { preview, Preview } from './previews.jsx'
+import { VirtualRows } from './virtual-rows.jsx'
 import PopupCards from './components/popup-cards'
 import DiscCascadeCarousel from './components/disc-cascade-carousel'
 import CardFan from './components/card-fan'
@@ -343,21 +345,19 @@ export function Dock({
 }
 export function Gallery({ items, t, choose, launch, grid }) {
   const ref = useRef()
-  ref.current = (item) => launch(items.find((v) => v.id === item.id) || item)
+  ref.current = launch
   const list = useMemo(
     () =>
-      items.slice(0, 32).map((v) => ({
-        ...v,
+      items.map((v) => ({
+        id: v.id,
+        type: v.type,
+        mtime: v.mtime,
         src: v.cover || v.src,
+        name: v.name,
         label: v.title.toUpperCase().slice(0, 20),
         open: () => ref.current(v),
       })),
-    [
-      items
-        .map((v) => v.id + v.title + v.cover)
-        .slice(0, 32)
-        .join('|'),
-    ],
+    [items],
   )
   return (
     <ImageGallery
@@ -366,66 +366,9 @@ export function Gallery({ items, t, choose, launch, grid }) {
       studioCode="VGR"
       copyrightText={items.length + ' ' + t('PHOTOS', 'FOTO')}
       tLabel={t}
-      onTools={(k) => (k === 'pdf' ? grid() : choose())}
+      onTools={(k) => (k === 'folder' ? choose() : grid())}
     />
   )
-}
-
-// Bound decoder work and reuse recent posters across view changes.
-const posters = new Map()
-const unavailable =
-  'data:image/svg+xml,' +
-  encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400"><rect width="600" height="400" fill="#102442"/><path d="M280 170L330 200L280 230Z" fill="#acd5ff"/></svg>',
-  )
-async function poster(item, signal) {
-  const video = document.createElement('video')
-  video.muted = true
-  video.preload = 'metadata'
-  try {
-    const frame = await new Promise((resolve) => {
-      const stop = () => done(false)
-      function done(ok) {
-        clearTimeout(timer)
-        signal.removeEventListener('abort', stop)
-        resolve(ok)
-      }
-      const timer = setTimeout(stop, 4000)
-      signal.addEventListener('abort', stop, { once: true })
-      video.onerror = stop
-      video.onloadedmetadata = () => {
-        video.currentTime = Math.min(
-          2,
-          Number.isFinite(video.duration) ? video.duration * 0.12 : 1,
-        )
-      }
-      video.onseeked = () => done(true)
-      video.src = item.src
-    })
-    if (!frame || !video.videoWidth || signal.aborted) return
-    const canvas = document.createElement('canvas')
-    canvas.width = Math.min(video.videoWidth, 720)
-    canvas.height = Math.min(
-      1080,
-      (canvas.width * video.videoHeight) / video.videoWidth,
-    )
-    canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height)
-    const blob = await new Promise((resolve) =>
-      canvas.toBlob(resolve, 'image/jpeg', 0.84),
-    )
-    if (!blob || signal.aborted) return
-    return await new Promise((resolve) => {
-      const reader = new FileReader()
-      reader.onloadend = () => resolve(reader.result)
-      reader.readAsDataURL(blob)
-    })
-  } catch {
-    return null
-  } finally {
-    video.onerror = video.onloadedmetadata = video.onseeked = null
-    video.removeAttribute('src')
-    video.load()
-  }
 }
 
 export function VideoView({
@@ -435,76 +378,59 @@ export function VideoView({
   editItem,
   videoList,
   sub,
-  shown,
-  show,
+  target,
 }) {
   const ref = useRef()
-  ref.current = (item) =>
-    launch(videoList.find((v) => v.id === item.id) || item)
-
-  const key = videoList
-    .slice(0, shown)
-    .map(
-      (z) =>
-        z.id +
-        z.src +
-        z.mtime +
-        z.size +
-        z.title +
-        z.cover +
-        z.artist +
-        z.tags?.join(),
-    )
-    .join('|')
+  ref.current = launch
+  const [idx, select] = useState(() =>
+    Math.max(
+      0,
+      videoList.findIndex((v) => v.id === target),
+    ),
+  )
+  const pageSize = 20,
+    start = idx < videoList.length ? Math.floor(idx / pageSize) * pageSize : 0
+  const large = !arc && (videoList.length > pageSize || !!target)
+  const sections = useMemo(() => [{ items: videoList }], [videoList])
   const label = t('Video', 'Video')
   const data = useMemo(
     () =>
-      videoList.slice(0, shown).map((z, i) => {
-        const cacheKey = z.src + ':' + (z.mtime || z.size || '')
-        const src = artwork(z) || posters.get(cacheKey)
-        let resolve
-        const preview = src
-          ? null
-          : new Promise((done) => {
-              resolve = done
-            })
-        const text = [sub(z), ...(z.tags || [])].join(' · ')
-        return {
-          ...z,
-          src,
-          image: src,
-          preview,
-          resolve,
-          cacheKey,
-          original: z,
-          alt: z.title,
-          caption: text,
-          meta: text,
-          href: '#watch',
-          open: () => ref.current(z),
-        }
-      }),
-    [key, label],
+      large
+        ? []
+        : videoList.slice(start, start + pageSize).map((z) => {
+            let resolve
+            const src = artwork(z)
+            const pending = src
+              ? null
+              : new Promise((done) => {
+                  resolve = done
+                })
+            const text = [sub(z), ...(z.tags || [])].join(' · ')
+            return {
+              ...z,
+              src,
+              image: src,
+              preview: pending,
+              resolve,
+              original: z,
+              alt: z.title,
+              caption: text,
+              meta: text,
+              href: '#watch',
+              open: () => ref.current(z),
+            }
+          }),
+    [videoList, start, large, label],
   )
   useEffect(() => {
     const controller = new AbortController()
-    const pending = data.filter((v) => v.preview).values()
-    async function worker() {
-      for (const v of pending) {
-        const src = await poster(v.original, controller.signal)
-        if (controller.signal.aborted) return
-        if (src) {
-          posters.set(v.cacheKey, src)
-          if (posters.size > 72) posters.delete(posters.keys().next().value)
-        }
-        v.resolve(src || unavailable)
-      }
-    }
-    worker()
-    worker()
+    for (const item of data)
+      if (item.resolve)
+        preview(item.original, controller.signal, 640).then((src) => {
+          if (src) item.resolve(src)
+        })
     return () => controller.abort()
   }, [data])
-  const [idx, select] = useState(0)
   return (
     <div className={arc ? 'arcView' : 'warpView'}>
       {arc ? (
@@ -533,22 +459,59 @@ export function VideoView({
               <ArrowDownRight />
             </small>
           </div>
-          <WarpGrid items={data} warp={1} />
+          {large ? (
+            <VirtualRows
+              video
+              sections={sections}
+              target={target}
+              render={(item) => (
+                <button
+                  className="clipTile"
+                  onClick={() => launch(item)}
+                  onContextMenu={(e) => editItem(item, e)}
+                >
+                  <span className="clipPoster">
+                    <Film />
+                    <Preview item={item} width={640} />
+                  </span>
+                  <strong>{item.title}</strong>
+                  <small>{[sub(item), ...(item.tags || [])].join(' · ')}</small>
+                </button>
+              )}
+            />
+          ) : (
+            <WarpGrid items={data} warp={1} />
+          )}
         </>
       )}
-      {videoList.length > shown && (
-        <button className="pill more" onClick={() => show(shown + 60)}>
-          {t('Show more', 'Tampilkan lagi')}
-        </button>
-      )}
       <div className="videoIndex">
+        {videoList.length > pageSize && (
+          <div className="sliceNav">
+            <button
+              aria-label={t('Previous videos', 'Video sebelumnya')}
+              disabled={!start}
+              onClick={() => select(start - pageSize)}
+            >
+              ‹
+            </button>
+            {start + 1}–{Math.min(videoList.length, start + pageSize)} /{' '}
+            {videoList.length}
+            <button
+              aria-label={t('Next videos', 'Video berikutnya')}
+              disabled={start + pageSize >= videoList.length}
+              onClick={() => select(start + pageSize)}
+            >
+              ›
+            </button>
+          </div>
+        )}
         <select
           aria-label={t('Video index', 'Indeks video')}
           value={idx}
           onChange={(e) => select(+e.target.value)}
         >
-          {videoList.map((z, i) => (
-            <option key={z.id} value={i}>
+          {videoList.slice(start, start + pageSize).map((z, i) => (
+            <option key={z.id} value={i + start}>
               {z.title}
             </option>
           ))}

@@ -1,0 +1,448 @@
+.libraryWindow {
+  position: relative;
+  overflow-anchor: none;
+}
+.libraryLine {
+  position: absolute;
+  width: 100%;
+  left: 0;
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+}
+.libraryLine > div {
+  min-width: 0;
+}
+.libraryLine .card {
+  animation: none;
+}
+.libraryLine h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  font: 600 23px Space;
+  grid-column: 1/-1;
+  padding-top: 12px;
+}
+.libraryLine h2 small {
+  font: 500 13px DM;
+  color: var(--dim);
+}
+.libraryFocus .poster,
+.libraryFocus .clipPoster {
+  outline: 3px solid #8dd1ff;
+  outline-offset: 4px;
+  box-shadow: 0 0 28px #489de742;
+}
+.localPreview {
+  animation: previewFade 0.22s ease-out both;
+}
+@keyframes previewFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.shellBar .galleryReturn {
+  gap: 7px;
+  margin-right: 12px;
+  padding: 0 9px 0 12px;
+  color: #fff;
+  background: #ffffff12;
+  border: 1px solid #ffffff30;
+  border-radius: 9px;
+  transition: background 160ms ease-out;
+}
+.galleryReturn kbd {
+  padding: 1px 5px;
+  margin-left: 4px;
+  border: 1px solid #ffffff40;
+  border-radius: 4px;
+  font: 11px DM;
+  color: #ddd;
+}
+.shellBar .galleryReturn:hover {
+  background: #ffffff29;
+}
+.photoPage h1 small,
+.pictureRows h2 small {
+  color: #c6c6c6;
+  font: 500 13px DM;
+  letter-spacing: 0;
+  padding: 3px 9px;
+  border-radius: 14px;
+  background: #ffffff16;
+}
+.photoPage .buttons .pill {
+  height: 35px;
+  font-size: 13px;
+  padding: 0 14px;
+  gap: 7px;
+}
+.memoryStrip {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 20px;
+  height: clamp(184px, 26vh, 288px);
+  background: #000 url('/assets/stars.svg') 25% 48% / 1180px;
+  border: 1px solid #ffffff2e;
+}
+.memoryPlanet {
+  position: absolute;
+  pointer-events: none;
+  width: 30%;
+  height: 92%;
+  left: 32%;
+  top: 4%;
+  z-index: -1;
+}
+.memoryPlanet > use {
+  animation: starPulse 4.8s ease-in-out infinite alternate;
+}
+.memoryPlanet > use:nth-last-child(2) {
+  animation-delay: -3s;
+}
+.memoryPlanet > use:last-child {
+  animation-delay: -5.8s;
+}
+@keyframes starPulse {
+  from {
+    opacity: 0.28;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.reduced .memoryPlanet > use {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .memoryPlanet > use {
+    animation: none;
+  }
+}
+.memoryPhoto {
+  width: 100%;
+  height: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 0 3.5%;
+}
+.memoryCaption {
+  display: grid;
+  gap: 10px;
+  width: 36%;
+  text-shadow: 0 1px 6px black;
+}
+.memoryCaption strong {
+  font: 600 clamp(23px, 3.05vw, 50px)/1.1 Space;
+  letter-spacing: -0.04em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.memoryCaption small,
+.memoryCaption span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #ddd;
+}
+.memoryCaption small {
+  font: 700 11px DM;
+  letter-spacing: 0.18em;
+}
+.memoryCaption .memoryOpen {
+  margin-top: 6px;
+  color: white;
+  font: 600 14px DM;
+  gap: 5px;
+}
+.memoryStack {
+  position: absolute;
+  inset: 0 10% 0 56%;
+  display: grid;
+  place-items: center;
+}
+.memoryStack > span {
+  grid-area: 1/1;
+  width: min(56%, 21vh, 235px);
+  aspect-ratio: 1.13;
+  position: relative;
+  overflow: hidden;
+  border: 3px solid #f3f3f3;
+  border-radius: 11px;
+  background: #000;
+  box-shadow: 0 8px 24px #000a;
+  transform: rotate(-3deg);
+  transition: transform 0.22s ease-out;
+}
+.memoryStack > span:nth-last-child(2) {
+  transform: translate(-43%, 9%) rotate(-14deg) scale(0.88);
+}
+.memoryStack > span:nth-last-child(3) {
+  transform: translate(45%, 8%) rotate(12deg) scale(0.9);
+}
+.memoryStack img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.memoryPhoto:hover .memoryStack > span:last-child {
+  transform: translateY(-3%) rotate(0);
+}
+.memoryStack > span:nth-last-child(4) {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .memoryStrip[data-shuffled='true'] .memoryStack > span {
+    animation: dealFront 450ms cubic-bezier(0.25, 0.72, 0.22, 1);
+  }
+  .memoryStrip[data-shuffled='true'] .memoryStack > span:nth-last-child(2) {
+    animation-name: dealLeft;
+  }
+  .memoryStrip[data-shuffled='true'] .memoryStack > span:nth-last-child(3) {
+    animation-name: dealRight;
+  }
+  .memoryStrip[data-shuffled='true'] .memoryStack > span:nth-last-child(4) {
+    animation-name: dealUnder;
+  }
+  .memoryStrip[data-shuffled='true']
+    .memoryStack
+    > span:nth-last-child(2):first-child {
+    animation-name: dealPair;
+  }
+  .memoryStrip[data-shuffled='true'] strong {
+    animation: memoryDate 280ms ease-out;
+  }
+}
+@keyframes dealFront {
+  0% {
+    transform: translate(-43%, 9%) rotate(-14deg) scale(0.88);
+    z-index: 1;
+  }
+  38% {
+    transform: translate(-55%, -1%) rotate(-12deg) scale(0.94);
+    z-index: 1;
+  }
+  75% {
+    transform: translate(2%, -2%) rotate(-1deg);
+    z-index: 4;
+  }
+  100% {
+    transform: rotate(-3deg);
+    z-index: 4;
+  }
+}
+@keyframes dealRight {
+  0% {
+    transform: rotate(-3deg);
+    z-index: 3;
+  }
+  42% {
+    transform: translate(62%, -1%) rotate(10deg) scale(0.94);
+    z-index: 3;
+  }
+  100% {
+    transform: translate(45%, 8%) rotate(12deg) scale(0.9);
+    z-index: 1;
+  }
+}
+@keyframes dealLeft {
+  0%,
+  28% {
+    transform: scale(0.72);
+    opacity: 0;
+  }
+  55% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-43%, 9%) rotate(-14deg) scale(0.88);
+  }
+}
+@keyframes dealUnder {
+  from {
+    transform: translate(45%, 8%) rotate(12deg) scale(0.9);
+    opacity: 1;
+  }
+  55%,
+  to {
+    transform: scale(0.72);
+    opacity: 0;
+  }
+}
+@keyframes dealPair {
+  0% {
+    transform: rotate(-3deg);
+    z-index: 3;
+  }
+  35% {
+    transform: translate(42%, 2%) rotate(8deg) scale(0.94);
+    z-index: 3;
+  }
+  100% {
+    transform: translate(-43%, 9%) rotate(-14deg) scale(0.88);
+    z-index: 1;
+  }
+}
+@keyframes memoryDate {
+  from {
+    opacity: 0.4;
+    transform: translateY(4px);
+  }
+}
+.memoryNext {
+  position: absolute;
+  right: 2%;
+  bottom: 50%;
+  translate: 0 50%;
+  border-radius: 50%;
+  background: #000;
+  border: 1px solid #fff4;
+  width: 38px;
+  height: 38px;
+}
+.memoryNext:hover,
+.memoryYears button:hover {
+  background: #ffffff24;
+}
+.memoryYears {
+  display: flex;
+  gap: 7px;
+  overflow: auto;
+}
+.memoryYears button {
+  font: 600 13px DM;
+  flex: none;
+  padding: 7px 16px;
+  color: #ddd;
+  border-radius: 25px;
+  background: #ffffff15;
+  transition: background 0.16s ease-out;
+}
+.memoryYears button[aria-pressed='true'] {
+  background: #fff;
+  color: #000;
+}
+.pictureRows h2 {
+  align-items: center;
+  font-size: 21px;
+  gap: 9px;
+}
+.pictureRows .card {
+  position: relative;
+}
+.pictureRows .poster .art {
+  background: #000;
+  border: 1px solid #ffffff1f;
+}
+.pictureRows .cardInfo {
+  gap: 6px;
+  padding: 9px 1px 0;
+}
+.pictureRows .cardInfo b {
+  font: 550 14px DM;
+}
+.pictureRows .cardInfo small {
+  font: 400 12px DM;
+}
+.pictureRows .cardInfo .photoPick {
+  position: absolute;
+  top: 9px;
+  left: 9px;
+  width: 29px;
+  height: 29px;
+  border-radius: 8px;
+  background: #000b;
+  color: white;
+  opacity: 0;
+  transition: opacity 0.15s ease-out;
+}
+.pictureRows .card:is(:hover, :focus-within) .photoPick,
+.pictureRows:has(.chosen) .photoPick,
+.photoPage:has(.buttons .pill:not(:disabled) .lucide-file-text) .photoPick {
+  opacity: 1;
+}
+.pictureRows .cardInfo .photoPick.active {
+  background: #fff;
+  color: #000;
+}
+.pictureRows .art img.alphaPreview,
+.memoryStack img.alphaPreview {
+  object-fit: contain;
+}
+@media (hover: none) {
+  .pictureRows .cardInfo .photoPick {
+    opacity: 1;
+  }
+}
+.clipTile {
+  display: grid;
+  width: 100%;
+  text-align: left;
+  gap: 8px;
+  justify-content: stretch;
+}
+.clipPoster {
+  aspect-ratio: 1.5;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  position: relative;
+  background: #11223c;
+}
+.clipPoster img {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  object-fit: cover;
+  transition: transform 0.4s;
+}
+.clipTile:hover img {
+  transform: scale(1.035);
+}
+.clipTile strong,
+.clipTile small {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.clipTile strong {
+  font: 500 clamp(20px, 2vw, 28px) 'Host Grotesk';
+  letter-spacing: -0.025em;
+}
+.clipTile small {
+  color: var(--dim);
+}
+.videoIndex .sliceNav {
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.app.immersive:not(.largeView):has(.libraryWindow) .shellBar {
+  background: linear-gradient(#071528 10%, #071528f0 64%, transparent);
+  height: 65px;
+  padding-bottom: 22px;
+}
+.clipPoster:not(:has(img)) {
+  background: linear-gradient(105deg, #0c1b32 30%, #172f50 49%, #0c1b32 68%)
+    100% 0 / 270% 100%;
+  animation: posterWait 1.6s ease-in-out infinite;
+}
+.reduced .clipPoster,
+.reduced .localPreview {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .localPreview {
+    animation: none;
+  }
+}

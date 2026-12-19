@@ -3,27 +3,82 @@ const demo =
 function parseLyrics(text) {
   const out = []
   const offset = Number(/\[offset:([+-]?\d+)\]/i.exec(text)?.[1] || 0)
+  const seconds = (m) =>
+    60 * Number(m[1]) + Number(m[2].replace(',', '.')) - offset / 1000
   for (const line of text.split(/\r?\n/)) {
+    const raw = line.replace(/\[[^\]]+\]/g, '').trim()
+    const tags = /<(\d+):(\d+(?:[.,]\d+)?)>/g
+    const clean = raw.replace(tags, '').trim()
+    let first
     for (const m of line.matchAll(/\[(\d+):(\d+(?:[.,]\d+)?)\]/g)) {
-      out.push({
-        at: 60 * Number(m[1]) + Number(m[2].replace(',', '.')) - offset / 1000,
-        text: line.replace(/\[[^\]]+\]/g, '').trim(),
-      })
+      const cue = { at: seconds(m), text: clean }
+      first ??= cue.at
+      // Enhanced LRC can also mark syllables. Reveal a paper cutout on
+      // its first syllable, shifting repeated lines by their own timestamp.
+      if (raw !== clean && clean) {
+        let at = cue.at,
+          inWord = false
+        const times = []
+        for (const token of raw.matchAll(
+          /<(\d+):(\d+(?:[.,]\d+)?)>|\s+|[^\s<]+|</g,
+        )) {
+          if (token[1]) at = seconds(token) + (cue.at - first)
+          else if (token[0].trim() && !inWord) times.push(at)
+          if (!token[1]) inWord = !!token[0].trim()
+        }
+        if (
+          times.length === clean.split(/\s+/).length &&
+          times.every((v, i) => !i || v >= times[i - 1])
+        )
+          cue.wordTimes = times
+      }
+      out.push(cue)
     }
   }
   return out.sort((a, b) => a.at - b.at)
 }
-function candidate(items, recent, rand = Math.random) {
-  const banned = recent.slice(-5)
-  let pool = items
-  for (;;) {
-    pool = items.filter((x) => !banned.includes(x.id))
-    if (pool.length || !banned.length) break
-    banned.shift()
+// Regular LRC only marks the start of a line. Keep the first word on that
+// boundary and leave time to read the completed line before the next one.
+function paperWordTimes(cue, end = Infinity) {
+  if (!cue?.text) return []
+  if (cue.wordTimes) return cue.wordTimes
+  const words = cue.text.trim().split(/\s+/)
+  const interval = Math.min(
+    0.22,
+    (Math.max(0, end - cue.at) * 0.8) / words.length,
+  )
+  return words.map((_, i) => cue.at + i * interval)
+}
+function spinPool(items) {
+  const byType = new Map()
+  for (const item of items) {
+    if (!byType.has(item.type)) byType.set(item.type, [])
+    byType.get(item.type).push(item)
   }
-  const pick = (a) => a[Math.floor(a.length * rand())]
-  const type = pick([...new Set(pool.map((x) => x.type))])
-  return pick(pool.filter((x) => x.type === type))
+  // The number of categories and the recent history are small even in a large library.
+  return (recent, failed = new Set(), rand = Math.random) => {
+    const banned = recent.slice(-5)
+    const eligible = (x) => !banned.includes(x.id) && !failed.has(x.id)
+    const pick = (a) => a[Math.floor(rand() * a.length)]
+    while (true) {
+      const categories = [...byType.values()].filter((list) =>
+        list.some(eligible),
+      )
+      if (categories.length) {
+        const group = pick(categories)
+        for (let i = 0; i < 8; i++) {
+          const item = pick(group)
+          if (eligible(item)) return item
+        }
+        return pick(group.filter(eligible))
+      }
+      if (!banned.length) return
+      banned.shift()
+    }
+  }
+}
+function candidate(items, recent, rand = Math.random) {
+  return spinPool(items)(recent, new Set(), rand)
 }
 function groups(items, field) {
   const g = new Map()
@@ -105,7 +160,9 @@ function playlistFile(file, songs) {
 module.exports = {
   demo,
   parseLyrics,
+  paperWordTimes,
   candidate,
+  spinPool,
   groups,
   songCollection,
   playlistFile,

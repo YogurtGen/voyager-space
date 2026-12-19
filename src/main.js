@@ -15,16 +15,20 @@ const fs = require('node:fs/promises'),
   { pathToFileURL } = require('node:url')
 const { createHash } = require('node:crypto')
 const { parseFile } = require('music-metadata')
+const { indexPhoto } = require('./photo-index.cjs')
 const { Vault } = require('./vault.cjs')
+const { transferVideos } = require('./vault-transfer.cjs')
 const { createDownloads } = require('./downloads.cjs')
 const { imageType } = require('./recording.cjs')
 const { libraryWatch } = require('./library-watch.cjs')
 const data = app.getPath('userData'),
   conf = path.join(data, 'folders.json')
+const playlists = require('./playlist-store.cjs').playlistStore(data)
 const vault = new Vault(path.join(data, 'Private'))
 const media = new Map(),
   covers = new Map()
 let main,
+  lyricsOverlay,
   panel,
   roots = [],
   revision = 0,
@@ -158,7 +162,7 @@ async function indexOne(file, type, root, id) {
       type,
       src: '/media/' + id,
     }
-  if (type === 'photo') return track
+  if (type === 'photo') return { ...track, ...(await indexPhoto(file, id)) }
   if (type === 'video')
     track.mtime = await fs
       .stat(file)
@@ -425,6 +429,7 @@ handle('update', async (action, version) => {
       main?.webContents.send('updateProgress', n),
     )
     if (downloads.busy() || privateBusy) return { error: 'busy' }
+    await playlists.flush()
     if (await shell.openPath(setup)) throw Error('launch')
     app.quit()
     return { ok: true }
@@ -551,6 +556,8 @@ handle('lrc', async (id, manual) => {
     : path.join(path.dirname(f), path.parse(f).name + '.lrc')
   return readSmall(src).catch(() => '')
 })
+handle('playlists', (action, lists) => playlists.run(action, lists))
+handle('playlistFolder', () => shell.openPath(path.join(data, 'Playlists')))
 handle('importText', async () => {
   const files = await pick(['m3u', 'm3u8', 'csv'], true)
   return Promise.all(
@@ -582,6 +589,7 @@ handle('save', async (name, ext, bytes) => {
 })
 
 handle('vault', async (mode, pass, code) => {
+  if (mode === 'exists') lyricsOverlay?.stop('vault')
   if (mode === 'lock') {
     lock()
     return
@@ -620,76 +628,97 @@ handle('vault', async (mode, pass, code) => {
       await vault.reset()
       return { reset: true }
     }
-    if (mode === 'add' || mode === 'move') {
+    if (['add', 'move', 'restore'].includes(mode)) {
       if (!vault.key) throw Error('locked')
-      const file = pass
-        ? media.get(pass)
-        : await pick(['mp4', 'm4v', 'webm', 'mov', 'mkv', 'ogv'])
-      if (!file) return { files: vault.files, canceled: true }
-      const ext = path.extname(file).slice(1).toLowerCase()
-      if (category(ext) !== 'video' || vault.session !== sessionId)
-        throw Error('file')
-      const stat = await fs.lstat(file)
-      if (!stat.isFile() || stat.isSymbolicLink()) throw Error('file')
-      if (mode === 'move') {
-        const id = code === 'id'
-        const choice = await dialog.showMessageBox(main, {
-          type: 'question',
-          defaultId: 0,
-          cancelId: 0,
-          noLink: true,
-          message: id
-            ? 'Pindahkan video ke Voyager Vault?'
-            : 'Move video to Voyager Vault?',
-          detail:
-            file +
-            '\n\n' +
-            (id
-              ? 'Setelah salinan terenkripsi diperiksa, file asli masuk ke Recycle Bin dan dapat dipulihkan dari sana.'
-              : 'After verification, the original goes to the Recycle Bin and can still be recovered there.'),
-          buttons: id
-            ? ['Batal', 'Pindahkan ke Vault']
-            : ['Cancel', 'Move to Vault'],
+      const indonesian = code === 'id'
+      const ids = Array.isArray(pass) ? [...new Set(pass)] : pass ? [pass] : []
+      let jobs
+      if (mode === 'restore') {
+        const records = new Map(vault.files.map((v) => [v.id, v]))
+        const selected = ids.map((id) => records.get(id))
+        if (!ids.length || selected.some((v) => !v)) throw Error('file')
+        const defaultPath = path.join(libraryBase, 'Video')
+        if (ids.length === 1) {
+          const v = selected[0],
+            ext = path.extname(v.title)
+          const result = await dialog.showSaveDialog(main, {
+            defaultPath: path.join(defaultPath, path.basename(v.title)),
+            filters: [{ name: 'Video', extensions: [ext.slice(1)] }],
+          })
+          if (!result.filePath) return { canceled: true }
+          if (path.extname(result.filePath).toLowerCase() !== ext.toLowerCase())
+            throw Error('file')
+          jobs = [{ id: v.id, name: v.title, destination: result.filePath }]
+        } else {
+          const result = await dialog.showOpenDialog(main, {
+            title: indonesian
+              ? 'Keluarkan video dari Vault'
+              : 'Move videos out of Vault',
+            buttonLabel: indonesian ? 'Keluarkan ke sini' : 'Move here',
+            properties: ['openDirectory', 'createDirectory'],
+            defaultPath,
+          })
+          if (!result.filePaths.length) return { canceled: true }
+          jobs = selected.map((v) => ({
+            id: v.id,
+            name: v.title,
+            destination: path.join(result.filePaths[0], path.basename(v.title)),
+          }))
+        }
+      } else {
+        const paths =
+          pass == null
+            ? await pick(['mp4', 'm4v', 'webm', 'mov', 'mkv', 'ogv'], true)
+            : ids.map((id) => media.get(id))
+        if (!paths.length || vault.session !== sessionId)
+          return { canceled: true }
+        jobs = paths.map((file, i) => {
+          const ext = file && path.extname(file).slice(1).toLowerCase()
+          return {
+            file,
+            id: ids[i] || hash(file),
+            name: file && path.basename(file),
+            mime: category(ext) === 'video' ? mime[ext] || 'video/mp4' : null,
+          }
         })
-        if (choice.response !== 1 || vault.session !== sessionId)
-          return { files: vault.files, canceled: true }
-      }
-      const files = await vault.add(file, mime[ext] || 'video/mp4', notify)
-      if (mode === 'move' && vault.session === sessionId) {
-        try {
-          const now = await fs.lstat(file)
-          if (
-            now.ino !== stat.ino ||
-            now.mtimeMs !== stat.mtimeMs ||
-            now.size !== stat.size ||
-            vault.session !== sessionId
-          )
-            throw Error('changed')
-          await shell.trashItem(file)
-          media.delete(hash(file))
-          return { files, moved: hash(file) }
-        } catch {
-          return { files, kept: true }
+        if (mode === 'move') {
+          const count = jobs.length
+          const choice = await dialog.showMessageBox(main, {
+            type: 'question',
+            defaultId: 0,
+            cancelId: 0,
+            noLink: true,
+            message: indonesian
+              ? 'Pindahkan ' + count + ' video ke Voyager Vault?'
+              : 'Move ' +
+                count +
+                (count === 1 ? ' video' : ' videos') +
+                ' to Voyager Vault?',
+            detail:
+              paths.slice(0, 4).join('\n') +
+              (count > 4 ? '\n…' : '') +
+              '\n\n' +
+              (indonesian
+                ? 'Setiap berkas asli masuk ke Recycle Bin setelah salinan terenkripsinya terverifikasi. Berkas yang gagal tetap di tempatnya.'
+                : 'Each original goes to the Recycle Bin after its encrypted copy is verified. Failed files stay in place.'),
+            buttons: indonesian
+              ? ['Batal', 'Pindahkan ke Vault']
+              : ['Cancel', 'Move to Vault'],
+          })
+          if (choice.response !== 1) return { canceled: true }
         }
       }
-      return { files }
-    }
-    if (mode === 'restore') {
-      const v = vault.files.find((f) => f.id === pass)
-      if (!vault.key || !v) throw Error('locked')
-      const ext = path.extname(v.title)
-      const result = await dialog.showSaveDialog(main, {
-        defaultPath: path.join(libraryBase, 'Video', path.basename(v.title)),
-        filters: [{ name: 'Video', extensions: [ext.slice(1)] }],
+      if (vault.session !== sessionId) return { canceled: true }
+      return await transferVideos({
+        vault,
+        jobs,
+        mode,
+        progress: notify,
+        recycle: async (file) => {
+          await shell.trashItem(file)
+          media.delete(hash(file))
+        },
       })
-      if (!result.filePath || vault.session !== sessionId)
-        return { files: vault.files, canceled: true }
-      if (path.extname(result.filePath).toLowerCase() !== ext.toLowerCase())
-        throw Error('file')
-      return {
-        files: await vault.restore(v.id, result.filePath, notify),
-        restored: true,
-      }
     }
     if (['create', 'login', 'recover'].includes(mode))
       return await vault.login(mode, pass, code)
@@ -698,6 +727,14 @@ handle('vault', async (mode, pass, code) => {
   } finally {
     privateBusy = false
   }
+})
+handle('floatingLyric', (action, data) => {
+  if (action === 'stop') return lyricsOverlay.stop()
+  if (vault.key) return false
+  if (action === 'windows') return lyricsOverlay.windows()
+  if (action === 'preview') return lyricsOverlay.preview(data)
+  if (action === 'start') return lyricsOverlay.start(data)
+  if (action === 'update') lyricsOverlay.update(data)
 })
 // Only the main Voyager window can change its native fullscreen state.
 handle('fullscreen', (enabled) => {
@@ -750,7 +787,17 @@ ipc.on('sync', ({ sender }, data) => {
   const dst = sender === main?.webContents ? panel : main
   if (dst && !dst.isDestroyed()) dst.webContents.send('sync', data)
 })
+// Portable and installed builds normally share a single Chromium profile.
+const primary = app.requestSingleInstanceLock()
+if (!primary) app.quit()
+app.on('second-instance', () => {
+  if (!main || main.isDestroyed()) return
+  if (main.isMinimized()) main.restore()
+  main.show()
+  main.focus()
+})
 app.whenReady().then(async () => {
+  if (!primary) return
   protocol.handle(channel, localRequest)
   session.defaultSession.setPermissionRequestHandler((wc, perm, cb) =>
     cb(false),
@@ -781,6 +828,8 @@ app.whenReady().then(async () => {
     if (typeof saved === 'string' && path.isAbsolute(saved)) destination = saved
   } catch {}
   main = makeWindow()
+  lyricsOverlay = require('./lyric-window.cjs').lyricWindow(main, origin)
+  powerMonitor.on('lock-screen', () => lyricsOverlay.stop('locked'))
   const syncScreen = () => {
     if (main && !main.isDestroyed())
       main.webContents.send('fullscreen', main.isFullScreen())
@@ -792,7 +841,7 @@ app.whenReady().then(async () => {
     monitor.close()
     main = null
     panel?.close()
-    app.quit()
+    playlists.flush().then(() => app.quit())
   })
   main.on('minimize', lock)
   main.webContents.on('render-process-gone', () => vault.lock())
@@ -808,4 +857,4 @@ app.whenReady().then(async () => {
   powerMonitor.on('resume', fitPanel)
   powerMonitor.on('resume', monitor.refresh)
 })
-app.on('window-all-closed', () => app.quit())
+app.on('window-all-closed', () => playlists.flush().then(() => app.quit()))

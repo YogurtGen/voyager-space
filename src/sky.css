@@ -22,6 +22,7 @@
   background: #091831;
 }
 :root {
+  --photo-sky: #000 url('/assets/stars.svg') center / 1440px 900px repeat;
   --gold: #85c5ff;
   --dim: #a6bad4;
   --bg: #040c1b;
@@ -38,6 +39,32 @@
 }
 .app.day {
   background: #eff6ff;
+}
+.app.photoScreen {
+  --sky: var(--photo-sky);
+  --bg: #000;
+  --dim: #b8b8bd;
+  --gold: #fff;
+}
+.photoScreen .vektor-stage {
+  background: transparent;
+}
+.photoScreen .stage-cross {
+  color: white;
+  text-shadow: 0 0 22px #ffffff55;
+}
+.app.photoScreen.immersive:not(.largeView) .shellBar {
+  background: linear-gradient(#000 12%, #000e 60%, transparent);
+}
+.app.photoScreen.immersive:has(.vektor-stage) .shellBar {
+  background: transparent;
+}
+.app.photoScreen :is(.playerBar, .quickNav, .access.open, .modal) {
+  background: #000;
+}
+.app .photo.shade {
+  background: var(--photo-sky);
+  backdrop-filter: none;
 }
 .lobby,
 .popupView,

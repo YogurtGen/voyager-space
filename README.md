@@ -51,7 +51,10 @@ English is the default. Switch to Bahasa Indonesia in **Settings → Language**.
 
 Playback, saved lyrics, playlists and history work offline. Library edits are stored in the local profile. Online operations send the relevant link or track information to the selected service.
 
-- **Music imports** can use YouTube, YouTube Music and SoundCloud links. Spotify and Apple Music links supply public metadata only. With your permission, Voyager searches YouTube Music and YouTube for a matching recording. Matching can be imperfect. Enable SoundCloud as a fallback or search it alone. **Needs review** lets you open candidate links, compare uploaders and durations, then explicitly select which recordings to save.
+Starting with 0.1.3, Voyager migrates playlists from Chromium storage into a separate file on first launch. **Settings → Playlist backups → Open backup folder** opens the folder containing `library.json` and, after edits, `previous.json`. Copy `library.json` outside the profile for an independent backup. To restore missing playlists, close Voyager, put a copy named `restore.json` in that folder, and reopen the app. Existing IDs and names take priority. The file contains playlist details and references to local tracks. Keep your audio files in their original locations.
+
+- **Music imports** can use YouTube, YouTube Music and SoundCloud links. Spotify and Apple Music links supply public metadata only. With your permission, Voyager searches YouTube Music and YouTube for a matching recording. Matching can be imperfect. Enable SoundCloud as a fallback or search it alone. In **Needs review**, use **Auto Review** to preselect recordings with matching artists, titles and durations. Check the choices, search for other versions and confirm with **Download selected**. Matching uses metadata and cannot establish that recordings are identical.
+- **Photo timeline** groups local photos by year and month. Highlights use local date and location tags when present, with the file modification date as a fallback. In Space, open a photo or video card to jump to its position in the library.
 - **Metadata and lyrics** can use iTunes for artwork and track details and LRCLIB for lyrics. Both options are enabled by default in the download dialog and can be turned off. Availability varies by track and service. Only save media you have permission to download.
 - **Voyager Vault** is experimental. Keep a separate backup and store your recovery key safely. **Encrypt a copy** keeps the original. **Move to Vault** moves it to the Recycle Bin after verification. Resetting the Vault permanently deletes its encrypted videos.
 
@@ -65,9 +68,21 @@ GitHub Actions publishes the download site from `docs/` on changes to the site o
 
 The spinning disc plays Spotify previews of three NoCopyrightSounds releases. The player loads only when you press Play. Each preview links to its official download page on NCS. No recordings are bundled with the website or Windows installer.
 
+## Floating Lyric
+
+Play a song with synced lyrics, click **Floating Lyric** in Catalogue or the captions icon beside the microphone, and choose an open window. Drag the lyrics over the preview, adjust rotation and 3D tilt, then enable the overlay. Voyager requests a local snapshot of the selected window for positioning. Use **Refresh preview** to update it. Some windows block previews. The overlay is click-through and appears only while the selected window is active and music is playing. For games, use windowed or borderless mode.
+
+**Include lyrics** looks for word timing on [LRCLIB](https://lrclib.net/docs) first, then line timing, then plain text. The matching lyrics are saved as a local `.lrc` beside the MP3. Existing lyric files are preserved. For an older track, use **Lyrics → Find lyrics on LRCLIB** to update the lyrics in Voyager.
+
+**Invert** shows one uppercase word at a time. Choose violet, monochrome or a custom tint. The letters darken over bright areas and brighten over shadows. With this style enabled, Voyager periodically samples the selected window while it is active and lyrics are visible. Images stay in memory on your PC. If the window blocks capture, the letters use a tinted gradient instead. At 100% transparency only the outline remains.
+
+**Drift** brings in handwritten words from below with a gentle turn. The phrase shifts as each new word lands. Long lines split into short groups. **Paper Style** builds a line from individual paper cutouts. Drift, Paper Style and Invert use Enhanced LRC timestamps when available. For regular LRC, the first word appears at the line timestamp and the remaining word times are estimated.
+
+**Classic** scrolls the current line to the center and highlights it like Now Playing. The neighboring lines fade toward the edges. Glass and Neon show one full line at a time. Choose the window again after closing it.
+
 ## Build on Windows x64
 
-Use Node.js 24 x64, npm and Git. For development, run the following in PowerShell.
+Use Node.js 24 x64, npm and Git. The Windows build compiles the window tracker using the 64-bit .NET Framework C# compiler in Windows. For development, run the following in PowerShell.
 
 ```powershell
 git clone https://github.com/YogurtGen/voyager-space.git

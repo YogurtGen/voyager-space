@@ -527,6 +527,13 @@
   );
   box-shadow: inset 0 0 0 1px #ffffff0e;
 }
+.catLyricHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.catLyricHead > button:first-child,
 .catLyrics > button {
   justify-content: flex-start;
   font-weight: 700;

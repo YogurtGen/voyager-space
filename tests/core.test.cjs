@@ -5,6 +5,7 @@ const test = require('node:test'),
 const { Vault } = require('../src/vault.cjs')
 const {
   parseLyrics,
+  paperWordTimes,
   candidate,
   demo,
   playlistFile,
@@ -27,6 +28,36 @@ test('LRC preserves multiple timestamps and line offsets', () => {
       { at: 12, text: 'Line' },
     ],
   )
+})
+test('Enhanced LRC preserves word times across offsets, syllables and repeated lines', () => {
+  const cues = parseLyrics(
+    '[offset:+250]\n[00:01.25][00:11.25]<00:01.25>Fol<00:01.50>low <00:02,25>the <00:03.25>stars<00:04.25>',
+  )
+  assert.deepEqual(cues, [
+    { at: 1, text: 'Follow the stars', wordTimes: [1, 2, 3] },
+    { at: 11, text: 'Follow the stars', wordTimes: [11, 12, 13] },
+  ])
+})
+test('Paper Style reveals regular LRC words one by one from the line boundary', () => {
+  const [line, next] = parseLyrics('[00:02]We go with it\n[00:02.6]Home')
+  const times = paperWordTimes(line, next.at)
+  assert.equal(times[0], line.at)
+  assert.equal(times.length, 4)
+  assert(times.every((at, i) => !i || at > times[i - 1]))
+  assert(times.at(-1) < next.at)
+  assert.deepEqual(paperWordTimes(next), [next.at])
+  assert.deepEqual(paperWordTimes(undefined), [])
+  assert.deepEqual(
+    paperWordTimes({ at: 0, text: 'One two three' }),
+    [0, 0.22, 0.44],
+  )
+})
+test('Paper Style keeps exact enhanced timestamps even when seeking backward', () => {
+  const [line] = parseLyrics('[00:01]<00:01>Take <00:01.12>me <00:02.30>home')
+  const times = paperWordTimes(line, 3)
+  assert.deepEqual(times, [1, 1.12, 2.3])
+  const countAt = (pos) => times.findLastIndex((at) => at <= pos) + 1
+  assert.deepEqual([1, 1.12, 2.3, 1.05].map(countAt), [1, 2, 3, 1])
 })
 test('Spin avoids five recent cards and handles empty and single pools', () => {
   const recent = []

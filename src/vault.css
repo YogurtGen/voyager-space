@@ -123,6 +123,72 @@
 .vaultGrid article {
   min-width: 0;
 }
+.vaultBatch {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  position: sticky;
+  top: 54px;
+  z-index: 3;
+  min-height: 64px;
+  margin: 12px 0 18px;
+  padding: 10px 16px;
+  background: #151515;
+  border: 1px solid #ffffff1a;
+  border-radius: 14px;
+  font: 500 14px DM;
+}
+.vaultBatch label,
+.vaultSelect label.row {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  gap: 12px;
+}
+.vaultBatch label {
+  margin-right: auto;
+}
+.vaultClear {
+  color: #ddd;
+  gap: 6px;
+}
+.vaultBatch progress {
+  flex: 1;
+  accent-color: white;
+}
+.vaultPage input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  flex: none;
+  accent-color: white;
+  cursor: pointer;
+}
+.vaultGrid .row {
+  gap: 10px;
+  min-height: 48px;
+}
+.vaultGrid .row b {
+  flex: 1;
+}
+.vaultGrid article:has(input:checked) .vaultFilm {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+.vaultReport {
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.vaultReport details {
+  max-height: 140px;
+  overflow: auto;
+  color: #ffc6b3;
+}
+.vaultSelect .row:is(:hover, :has(input:checked)) {
+  background: #ffffff0c;
+}
 .vaultGrid b {
   overflow: hidden;
   text-overflow: ellipsis;

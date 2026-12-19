@@ -12,6 +12,9 @@ import {
   ArrowRight,
   ExternalLink,
   Cloud,
+  Sparkles,
+  ChevronDown,
+  Search,
 } from 'lucide-react'
 import './online.css'
 const api = window.voyager
@@ -110,7 +113,61 @@ function reviewTime(seconds) {
   const n = Math.round(seconds)
   return ' · ' + Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0')
 }
-function ReviewList({ rows, t, approve, picks, choose, error }) {
+function ReviewList({ rows, t, approve, picks, choose, error, update }) {
+  const [expanded, expand] = useState({})
+  const [pending, wait] = useState(null)
+  const [filter, show] = useState('all')
+  const [feedback, note] = useState('')
+  const [keywords, change] = useState({})
+  const suggestions = rows.filter(
+    (row) =>
+      row.candidates.some((c) => c.recommended) && picks[row.key] == null,
+  )
+  function auto() {
+    const next = { ...picks }
+    for (const row of suggestions) {
+      const best = row.candidates.reduce(
+        (best, v, i) =>
+          v.recommended && (best < 0 || v.score > row.candidates[best].score)
+            ? i
+            : best,
+        -1,
+      )
+      if (best >= 0) next[row.key] = best
+    }
+    choose(next)
+    show('all')
+    note(
+      t(
+        'Suggestions selected. Check the versions before downloading.',
+        'Saran sudah dipilih. Periksa versinya sebelum mengunduh.',
+      ),
+    )
+  }
+  async function more(row) {
+    wait(row.key)
+    try {
+      const result = await api.online('moreReview', {
+        key: row.key,
+        query: keywords[row.key],
+      })
+      if (!result?.candidates) throw Error()
+      update(row.key, result.candidates)
+      const added = result.candidates.length - row.candidates.length
+      note(
+        added
+          ? '+' + added + t(' options for ', ' pilihan untuk ') + row.title
+          : t(
+              'No new matches. Try other keywords.',
+              'Tidak ada hasil baru. Coba kata kunci lain.',
+            ),
+      )
+    } catch {
+      note(t('Search failed. Try again.', 'Pencarian gagal. Coba lagi.'))
+    } finally {
+      wait(null)
+    }
+  }
   const count = Object.keys(picks).length
   async function open(key, index) {
     const result = await api
@@ -120,70 +177,176 @@ function ReviewList({ rows, t, approve, picks, choose, error }) {
   }
   return (
     <section className="reviewList">
-      <b>
-        {t('Needs review', 'Perlu ditinjau')} · {rows.length}
-      </b>
-      <small>
-        {t(
-          'Open a link to check the recording. Only selected versions will download.',
-          'Buka tautan untuk memeriksa rekaman. Hanya versi yang kamu pilih yang akan diunduh.',
-        )}
+      <header className="reviewHead">
+        <b>
+          {t('Needs review', 'Perlu ditinjau')} · {rows.length}
+        </b>
+        <button
+          type="button"
+          className="pill"
+          disabled={!suggestions.length || !!pending}
+          onClick={auto}
+        >
+          <Sparkles size={16} />
+          {t('Auto Review', 'Tinjau otomatis')} · {suggestions.length}
+        </button>
+      </header>
+      <small aria-live="polite">
+        {feedback ||
+          t(
+            'Auto Review selects matching artists, titles and durations. You approve the download.',
+            'Tinjau otomatis memilih artis, judul, dan durasi yang cocok. Kamu yang menyetujui unduhan.',
+          )}
       </small>
-      <div>
-        {rows.map(({ key, title, artist, duration, candidates }) => (
-          <article key={key}>
-            <b>
-              {title} · {artist}
-              {reviewTime(duration)}
-            </b>
-            {candidates.map((v, index) => (
-              <div className="reviewChoice" key={v.url}>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={picks[key] === index}
-                    onChange={() => {
-                      const next = { ...picks }
-                      if (next[key] === index) delete next[key]
-                      else next[key] = index
-                      choose(next)
-                    }}
-                  />
-                  <span>
-                    {v.title}
-                    <small>
-                      {v.channel}
-                      {reviewTime(v.duration)}
-                    </small>
-                  </span>
-                </label>
-                <button
-                  type="button"
-                  title={v.url}
-                  onClick={() => open(key, index)}
-                >
-                  {v.source} <ExternalLink size={14} />
-                </button>
-              </div>
-            ))}
-            {!candidates.length && (
-              <button className="reviewSearch" onClick={() => open(key, -1)}>
-                {t('No match · Search online', 'Belum cocok · Cari online')}{' '}
-                <ExternalLink size={14} />
-              </button>
-            )}
-          </article>
+      <nav className="reviewTabs">
+        {[
+          [t('All', 'Semua'), 'all', rows.length],
+          [t('Selected', 'Terpilih'), 'selected', count],
+          [t('Unchecked', 'Belum dipilih'), 'left', rows.length - count],
+        ].map(([name, id, n]) => (
+          <button
+            type="button"
+            key={id}
+            aria-pressed={filter === id}
+            onClick={() => show(id)}
+          >
+            {name} · {n}
+          </button>
         ))}
+      </nav>
+      <div className="reviewRows" key={filter}>
+        {rows
+          .filter(
+            (row) =>
+              filter === 'all' ||
+              (picks[row.key] != null) === (filter === 'selected'),
+          )
+          .map((row) => {
+            const { key, title, artist, duration, candidates } = row
+            const first = picks[key] ?? 0
+            return (
+              <article key={key}>
+                <b>
+                  {title} · {artist}
+                  {reviewTime(duration)}
+                </b>
+                {candidates.map(
+                  (v, index) =>
+                    (expanded[key] || first === index) && (
+                      <div className="reviewChoice" key={v.url}>
+                        <label>
+                          <input
+                            type="checkbox"
+                            checked={picks[key] === index}
+                            onChange={() => {
+                              const next = { ...picks }
+                              if (next[key] === index) delete next[key]
+                              else next[key] = index
+                              choose(next)
+                              note('')
+                            }}
+                          />
+                          <span>
+                            {v.title}
+                            {v.recommended && (
+                              <em>{t('Suggested', 'Saran')}</em>
+                            )}
+                            {(v.versionMismatch || v.video) && (
+                              <em className="alternate">
+                                {v.video
+                                  ? 'Video'
+                                  : t('Other version', 'Versi lain')}
+                              </em>
+                            )}
+                            <small>
+                              {v.channel}
+                              {reviewTime(v.duration)}
+                            </small>
+                          </span>
+                        </label>
+                        <button
+                          type="button"
+                          title={v.url}
+                          disabled={!!pending}
+                          onClick={() => open(key, index)}
+                        >
+                          {v.source} <ExternalLink size={14} />
+                        </button>
+                      </div>
+                    ),
+                )}
+                <div className="reviewMore">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      expand({ ...expanded, [key]: !expanded[key] })
+                    }
+                    aria-expanded={!!expanded[key]}
+                  >
+                    <ChevronDown size={14} />
+                    {expanded[key]
+                      ? t('Collapse', 'Tutup')
+                      : t('Compare & search', 'Bandingkan & cari')}{' '}
+                    · {candidates.length}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!!pending}
+                    onClick={() => open(key, -1)}
+                  >
+                    {t('Search online', 'Cari online')}{' '}
+                    <ExternalLink size={13} />
+                  </button>
+                </div>
+                {expanded[key] && (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault()
+                      more(row)
+                    }}
+                  >
+                    <input
+                      maxLength={200}
+                      aria-label={t(
+                        'Search for more versions',
+                        'Cari versi lain',
+                      )}
+                      value={keywords[key] ?? artist + ' ' + title}
+                      onChange={(e) =>
+                        change({ ...keywords, [key]: e.target.value })
+                      }
+                    />
+                    <button type="submit" disabled={!!pending}>
+                      {pending === key ? (
+                        <LoaderCircle className="progressWheel" size={15} />
+                      ) : (
+                        <Search size={15} />
+                      )}
+                      {t('Find more', 'Cari lagi')}
+                    </button>
+                  </form>
+                )}
+              </article>
+            )
+          })}
       </div>
       <section className="reviewActions">
-        <button type="button" disabled={!count} onClick={() => choose({})}>
+        <button
+          type="button"
+          disabled={!count}
+          onClick={() => {
+            choose({})
+            show('all')
+            note('')
+          }}
+        >
           {t('Clear selection', 'Hapus pilihan')}
         </button>
         <button
           type="button"
           className="pill primary"
           onClick={approve}
-          disabled={!count}
+          disabled={!count || !!pending}
         >
           <Download size={16} />
           {t('Download selected', 'Unduh pilihan')} · {count}
@@ -274,12 +437,13 @@ export function Online({ t, visible, close, Modal, onFinish, busy, setBusy }) {
           for (const field of [
             'saved',
             'existing',
+            'enhanced',
             'synced',
             'plain',
             'existingLyrics',
             'missing',
           ])
-            combined[field] += summary[field]
+            combined[field] = (combined[field] || 0) + (summary[field] || 0)
           setSummary(combined)
         } else setSummary(r)
         setItems([])
@@ -458,8 +622,8 @@ export function Online({ t, visible, close, Modal, onFinish, busy, setBusy }) {
                 icon={Mic2}
                 title={t('Include lyrics', 'Sertakan lirik')}
                 hint={t(
-                  'Synced lyrics from LRCLIB when available',
-                  'Lirik sinkron dari LRCLIB jika tersedia',
+                  'Enhanced LRC first, then line-synced lyrics from LRCLIB',
+                  'Utamakan Enhanced LRC, lalu lirik per baris dari LRCLIB',
                 )}
                 value={lyrics}
                 change={setLyrics}
@@ -530,6 +694,17 @@ export function Online({ t, visible, close, Modal, onFinish, busy, setBusy }) {
             {summary.review.length > 0 && (
               <ReviewList
                 rows={summary.review}
+                update={(key, candidates) =>
+                  setSummary(
+                    (old) =>
+                      old && {
+                        ...old,
+                        review: old.review.map((v) =>
+                          v.key === key ? { ...v, candidates } : v,
+                        ),
+                      },
+                  )
+                }
                 t={t}
                 picks={picks}
                 choose={choose}
@@ -539,8 +714,9 @@ export function Online({ t, visible, close, Modal, onFinish, busy, setBusy }) {
             )}
             {lyrics && (
               <small>
-                {t('Lyrics', 'Lirik')} · {summary.synced}{' '}
-                {t('synced', 'sinkron')} · {summary.plain}{' '}
+                {t('Lyrics', 'Lirik')} · {summary.enhanced || 0}{' '}
+                {t('word-synced', 'per kata')} · {summary.synced}{' '}
+                {t('line-synced', 'per baris')} · {summary.plain}{' '}
                 {t('plain text', 'teks biasa')} · {summary.existingLyrics}{' '}
                 {t('existing', 'sudah ada')} · {summary.missing}{' '}
                 {t('unavailable', 'tidak tersedia')}

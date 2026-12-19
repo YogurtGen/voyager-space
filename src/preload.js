@@ -12,6 +12,8 @@ for (const channel of [
   'openFolder',
   'save',
   'importText',
+  'playlists',
+  'playlistFolder',
   'pickCover',
   'pdf',
   'window',
@@ -19,10 +21,12 @@ for (const channel of [
   'pop',
   'vault',
   'spinPanel',
+  'floatingLyric',
 ]) {
   api[channel] = (...args) => ipc.invoke(channel, ...args)
 }
 api.send = (data) => ipc.send('sync', data)
+api.lyricReady = () => ipc.send('lyricReady')
 for (const channel of [
   'sync',
   'batch',
@@ -32,6 +36,9 @@ for (const channel of [
   'fullscreen',
   'transfer',
   'updateProgress',
+  'lyricFrame',
+  'lyricScene',
+  'lyricClosed',
 ]) {
   api['on' + channel] = (fn) => {
     const listener = (_, data) => fn(data)

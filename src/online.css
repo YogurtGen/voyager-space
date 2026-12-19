@@ -181,11 +181,81 @@
   border-block: 1px solid var(--field-line);
   padding: 12px 0;
 }
-.reviewList > b {
+.reviewHead,
+.reviewTabs,
+.reviewMore {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.reviewHead {
+  margin-bottom: 5px;
+}
+.reviewTabs {
+  justify-content: flex-start;
+  margin-top: 12px;
+}
+.reviewTabs button,
+.reviewMore button,
+.reviewRows form button {
+  font-size: 12px;
+  gap: 5px;
+  color: var(--dim);
+  border-radius: 20px;
+  padding: 6px 9px;
+}
+.reviewTabs button[aria-pressed='true'] {
+  background: #fff;
+  color: #061329;
+}
+.reviewMore {
+  margin-top: 6px;
+}
+.reviewMore button:hover,
+.reviewTabs button[aria-pressed='false']:hover {
+  color: white;
+  background: #ffffff15;
+}
+.reviewMore [aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.reviewRows article {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 116px;
+}
+.reviewRows .reviewChoice em {
+  display: inline-block;
+  border-radius: 5px;
+  padding: 1px 6px;
+  margin-left: 8px;
+  font: 500 11px DM;
+  background: #42eda524;
+  color: #97f3d1;
+}
+.reviewRows .reviewChoice .alternate {
+  background: #ffb36b18;
+  color: #ffc893;
+}
+.reviewRows article form {
+  padding: 4px 8px;
+  flex-wrap: nowrap;
+}
+.reviewRows form input {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: none;
+  font-size: 13px;
+}
+.reviewRows form button {
+  white-space: nowrap;
+}
+.reviewHead > b {
   color: var(--gold);
 }
 .reviewList > div {
-  max-height: 28vh;
+  max-height: min(36vh, 360px);
   overflow: auto;
 }
 .reviewList article {

@@ -18,14 +18,17 @@ import {
   distance,
   iconSvg,
 } from './cue-layout'
+import { preview } from '../previews.jsx'
 import './sphere.css'
 
 // Mix all local categories into the sphere. The spin pool itself stays unbounded.
 function deal(items) {
-  const deck = items.slice()
-  for (let i = 0; i < Math.min(64, deck.length); i++) {
-    const j = i + Math.floor(Math.random() * (deck.length - i))
-    ;[deck[i], deck[j]] = [deck[j], deck[i]]
+  const slots = new Map(),
+    deck = []
+  for (let i = 0; i < Math.min(items.length, 64); i++) {
+    const j = i + Math.floor(Math.random() * (items.length - i))
+    deck.push(items[slots.get(j) ?? j])
+    slots.set(j, slots.get(i) ?? i)
   }
   return deck
 }
@@ -60,6 +63,7 @@ function mount(root, callbacks) {
   }
   function fill(card, item) {
     card.item = item
+    card.task?.abort()
     card.face?.remove()
     card.face = null
     if (!item) return
@@ -67,9 +71,15 @@ function mount(root, callbacks) {
     const face = document.createElement('div')
     face.className = 'cueFace'
     const art = artwork(item)
-    if (art) {
+    if (art || item.type === 'video') {
       const img = document.createElement('img')
-      img.src = art
+      img.decoding = 'async'
+      if (item.type === 'photo' || item.type === 'video' || item.cover) {
+        const task = (card.task = new AbortController())
+        preview(item, task.signal, 400).then((src) => {
+          if (src && !task.signal.aborted) img.src = src
+        })
+      } else img.src = art
       img.draggable = false
       img.alt = ''
       img.onerror = () => img.remove()
@@ -95,9 +105,6 @@ function mount(root, callbacks) {
     raf = 0,
     last = performance.now()
   // Music uses the same Catalogue route for a spin result and an ordinary card.
-  function hasPreview(card) {
-    return card === result && ['video', 'photo'].includes(card.item?.type)
-  }
   function select(card) {
     active = card
     const item = card.item
@@ -107,8 +114,8 @@ function mount(root, callbacks) {
       root.setAttribute('title', t('Play in Catalogue', 'Putar di Katalog'))
     else if (item?.items)
       root.setAttribute('title', t('Open in Catalogue', 'Buka di Katalog'))
-    else if (hasPreview(card))
-      root.setAttribute('title', t('View your spin', 'Lihat hasil acak'))
+    else if (item)
+      root.setAttribute('title', t('Open in library', 'Buka di koleksi'))
     else root.removeAttribute('title')
     root.setAttribute(
       'aria-label',
@@ -123,8 +130,7 @@ function mount(root, callbacks) {
   }
   function activate() {
     if (locked || !settled) return
-    if (hasPreview(active)) callbacks.current.onPreview(active.item)
-    else if (active.item) callbacks.current.enter(active.item)
+    if (active.item) callbacks.current.enter(active.item)
     else callbacks.current.spin()
   }
   const named = (fn) => fn
@@ -410,6 +416,15 @@ function mount(root, callbacks) {
       if (((drag = null), (lastInput = performance.now()), j < 6)) {
         if (
           D.type !== 'pointercancel' &&
+          selected?.face &&
+          ['photo', 'video'].includes(selected.item?.type) &&
+          +selected.face.style.opacity > 0.4
+        ) {
+          callbacks.current.enter(selected.item)
+          return
+        }
+        if (
+          D.type !== 'pointercancel' &&
           selected === active &&
           qrot(orientation, active.p).z > 0.997
         ) {
@@ -519,8 +534,31 @@ function mount(root, callbacks) {
   wake()
   return {
     spin,
+    sync(items) {
+      const current = new Map(items.map((item) => [item.id, item]))
+      const next = deal(items)
+      for (let i = 1; i < cards.length; i++) {
+        const c = cards[i]
+        const item = current.get(c.item?.id)
+        if (
+          item &&
+          (c === active || c === focus || deck.length >= cards.length) &&
+          item === c.item
+        )
+          continue
+        const updated =
+          item && (c === active || c === focus || deck.length >= cards.length)
+            ? item
+            : next[(i - 1) % next.length]
+        if (c.face) fill(c, updated)
+        else c.item = updated
+      }
+      select(active)
+      wake()
+    },
     dispose() {
       clearTimeout(clickTimer)
+      for (const card of cards) card.task?.abort()
       abort.abort()
       cancelAnimationFrame(raf)
       observer.disconnect()
@@ -542,10 +580,20 @@ export function CardSphere(props) {
       controller.current.dispose()
       controller.current = null
     }
-  }, [props.items, props.lang])
+  }, [!!props.items.length, props.poolKey, props.lang])
+  const last = useRef(props.items)
+  useLayoutEffect(() => {
+    if (
+      last.current !== props.items &&
+      last.current.length &&
+      props.items.length
+    )
+      controller.current?.sync(props.items)
+    last.current = props.items
+  }, [props.items])
   useLayoutEffect(() => {
     if (props.rolling) controller.current?.spin(props.rolling.item)
-  }, [props.rolling, props.items, props.lang])
+  }, [props.rolling, props.poolKey, props.lang])
   const { t } = props
   return (
     <section className="spaceScene">

@@ -1,4 +1,5 @@
 const { spawn } = require('node:child_process')
+const { enhancedLrc } = require('./enhanced-lrc.cjs')
 const { artworkUrl, fetchImage, imageType, enrich } = require('./recording.cjs')
 const fs = require('node:fs/promises'),
   path = require('node:path')
@@ -372,7 +373,7 @@ function rankedMatches(song, entries) {
       stripped === title ||
       stripped === artist + title ||
       stripped === title + artist
-    if (!exact || !officialAudio(song, v)) continue
+    if (!exact || !officialAudio(song, v) || differentVersion(song, v)) continue
     const score =
       (v.track && v.artist ? 12 : 0) +
       (owner === artist ? 8 : 0) +
@@ -396,12 +397,31 @@ async function lyrics(song, signal = new AbortController().signal) {
     signal: AbortSignal.any([signal, AbortSignal.timeout(13000)]),
   })
   if (!res.ok) fail('lyrics')
-  const found = (await res.json()).filter(
-    (v) =>
-      norm(v.trackName) === norm(title) &&
-      norm(v.artistName.split(',')[0]) === norm(artist) &&
-      (!song.duration || Math.abs(v.duration - song.duration) < 5),
-  )
+  const gap = (v) => (song.duration ? Math.abs(v.duration - song.duration) : 0)
+  const sameAlbum = (v) =>
+    !!song.album && norm(v.albumName) === norm(song.album)
+  const found = (await res.json())
+    .filter(
+      (v) =>
+        v &&
+        !v.instrumental &&
+        norm(v.trackName) === norm(title) &&
+        norm(clean(v.artistName).split(/,| feat\.? /i)[0]) === norm(artist) &&
+        gap(v) < 5,
+    )
+    .sort((a, b) => gap(a) - gap(b) || sameAlbum(b) - sameAlbum(a))
+  // LRCLIB v1 includes the raw word data alongside each search result.
+  // Avoid extra requests per track and reject large timing mismatches.
+  for (const record of found) {
+    if (gap(record) > 2) continue
+    const text = enhancedLrc(record)
+    if (text) return { synced: true, enhanced: true, text }
+    if (
+      /<\d+:\d+(?:[.,]\d+)?>/.test(record.syncedLyrics) &&
+      record.syncedLyrics.length <= 150000
+    )
+      return { synced: true, enhanced: true, text: record.syncedLyrics }
+  }
   const item =
     found.find((v) => v.syncedLyrics) || found.find((v) => v.plainLyrics)
   if (item)
@@ -411,6 +431,23 @@ async function lyrics(song, signal = new AbortController().signal) {
     }
 }
 
+// A suggestion is always subject to user approval. Never infer ownership from
+// the title alone, or silently substitute a performance for a studio recording.
+const versionWords =
+  /\b(?:cover|tribute|karaoke|instrumental|remix|mashup|sped[ -]?up|slowed|reverb|live|acoustic|demo|snippet|extended|edit|nightcore|remaster(?:ed)?|clean|bootleg|piano|8d|shorts?|teaser|preview|radio version|rework)\b/gi
+function differentVersion(song, hit) {
+  const wanted = new Set((song.title.match(versionWords) || []).map(norm))
+  const title = clean(hit.title)
+  const found = new Set((title.match(versionWords) || []).map(norm))
+  return (
+    [...found].some((v) => !wanted.has(v)) ||
+    [...wanted].some((v) => !found.has(v)) ||
+    (/\b(?:cover[s]?|karaoke|tribute)\b/i.test(
+      hit.channel || hit.uploader || '',
+    ) &&
+      norm(hit.channel || hit.uploader) !== norm(song.artist))
+  )
+}
 function reviewCandidates(song, entries, soundcloud) {
   const wanted = norm(baseTitle(song.title)),
     artist = norm(mainArtist(song.artist))
@@ -425,7 +462,7 @@ function reviewCandidates(song, entries, soundcloud) {
       continue
     const title = clean(v.title),
       channel = clean(v.channel || v.uploader || v.artist)
-    if (!norm(title).includes(wanted)) continue
+    if (!norm(title).includes(wanted) && norm(v.track) !== wanted) continue
     let url
     if (soundcloud) {
       try {
@@ -440,15 +477,44 @@ function reviewCandidates(song, entries, soundcloud) {
       url = 'https://www.youtube.com/watch?v=' + v.id
     }
     const duration = Number(v.duration) || 0
+    const owner =
+      !!artist &&
+      [
+        norm(channel),
+        norm(channel.replace(/\s*(?:- Topic|VEVO|official)$/i, '')),
+      ].includes(artist)
+    const exactTitle = norm(
+      baseTitle(
+        title.replace(
+          /\s*[(\[]?(?:official\s+)?(?:audio|lyrics?|lyric video|visuali[sz]er|music video|video)[\])]?\s*$/i,
+          '',
+        ),
+      ),
+    )
+    const exact = [wanted, artist + wanted, wanted + artist].includes(
+      exactTitle,
+    )
+    const versionMismatch = differentVersion(song, v)
+    const video =
+      /\b(?:video|visuali[sz]er|mv|trailer)\b/i.test(title) &&
+      norm(title) !== norm(song.title)
+    const close =
+      song.duration > 0 && duration > 0 && durationOK(song, duration)
+    const credited = !v.artist || norm(mainArtist(v.artist)) === artist
+    const recommended =
+      owner && exact && close && credited && !versionMismatch && !video
     const score =
-      (norm(channel).replace(/topic$/, '') === artist
-        ? 8
-        : norm(title).includes(artist)
-          ? 5
-          : 0) +
-      (norm(title) === wanted ? 3 : 0) +
-      (duration && durationOK(song, duration) ? 4 : 0)
+      (recommended ? 50 : 0) +
+      (owner ? 14 : artist && norm(title).includes(artist) ? 5 : 0) +
+      (exact ? 8 : 0) +
+      (close ? 9 : duration && song.duration ? -6 : 0) +
+      (v.channel_is_verified ? 2 : 0) +
+      (/ - Topic$/i.test(channel) ? 4 : 0) -
+      (versionMismatch ? 45 : video ? 12 : 0)
     candidates.push({
+      recommended,
+      versionMismatch,
+      video,
       title,
       channel,
       url,
@@ -756,16 +822,15 @@ function createDownloads({ bin, progress, hash, cacheCover, openExternal }) {
     }
     const candidates = [...choices.values()]
       .sort((a, b) => b.score - a.score)
-      .slice(0, 3)
+      .filter((v) => !tried.has(v.url.slice(-11)))
+      .slice(0, 12)
     if (batch.soundcloud) {
       stage('soundcloud')
       try {
         const results = await yt('scsearch8:' + query, signal)
         searched = true
         // A SoundCloud display name alone cannot authenticate the uploader.
-        candidates.push(
-          ...reviewCandidates(song, results.entries || [], true).slice(0, 3),
-        )
+        candidates.push(...reviewCandidates(song, results.entries || [], true))
       } catch (e) {
         signal.throwIfAborted()
         problem ??= e.message
@@ -773,6 +838,10 @@ function createDownloads({ bin, progress, hash, cacheCover, openExternal }) {
     }
     if (searched && (!tried.size || problem === 'match' || candidates.length)) {
       candidates.sort((a, b) => b.score - a.score)
+      const unique = [
+        ...new Map(candidates.map((hit) => [hit.url, hit])).values(),
+      ]
+      candidates.splice(0, candidates.length, ...unique)
       throw Object.assign(new Error('review'), {
         review: {
           title: song.title,
@@ -926,6 +995,7 @@ function createDownloads({ bin, progress, hash, cacheCover, openExternal }) {
             (raw.duration && Math.abs(raw.duration - format.duration) > 3)
           )
             fail('convert')
+          meta = { ...meta, duration: format.duration }
         }
         try {
           await verify(art)
@@ -949,7 +1019,11 @@ function createDownloads({ bin, progress, hash, cacheCover, openExternal }) {
             const found = await lyrics(meta, signal)
             if (found) {
               await fs.writeFile(sidecar, found.text, { flag: 'wx' })
-              lyric = found.synced ? 'synced' : 'plain'
+              lyric = found.enhanced
+                ? 'enhanced'
+                : found.synced
+                  ? 'synced'
+                  : 'plain'
             }
           }
         } catch {
@@ -991,6 +1065,7 @@ function createDownloads({ bin, progress, hash, cacheCover, openExternal }) {
     const result = {
       saved: 0,
       existing: 0,
+      enhanced: 0,
       synced: 0,
       existingLyrics: 0,
       plain: 0,
@@ -1116,6 +1191,8 @@ function createDownloads({ bin, progress, hash, cacheCover, openExternal }) {
               key,
               row,
               group,
+              match: batch.match,
+              soundcloud: batch.soundcloud,
               song: job.song,
               positions: job.positions,
             })
@@ -1153,6 +1230,36 @@ function createDownloads({ bin, progress, hash, cacheCover, openExternal }) {
       try {
         const signal = active.signal
         if (action === 'inspect') return await inspect(args.links, signal)
+        if (action === 'moreReview') {
+          const entry = reviews.get(args.key)
+          if (!entry) fail('link')
+          const { row, song } = entry
+          const keywords =
+            clean(args.query) || [song.title, mainArtist(song.artist)].join(' ')
+          const existing = new Set(row.candidates.map((v) => v.url))
+          const sources = []
+          if (entry.match)
+            sources.push(['ytsearch20:' + keywords + ' official audio', false])
+          if (entry.soundcloud) sources.push(['scsearch16:' + keywords, true])
+          const found = await Promise.allSettled(
+            sources.map(async ([query, sc]) => {
+              const result = await yt(query, signal)
+              return reviewCandidates(song, result.entries || [], sc)
+            }),
+          )
+          signal.throwIfAborted()
+          if (!found.some((v) => v.status === 'fulfilled')) fail('network')
+          const matches = found
+            .flatMap((v) => v.value || [])
+            .sort((a, b) => b.score - a.score)
+          // Keep indexes stable while the user is comparing existing selections.
+          for (const v of matches) {
+            if (existing.has(v.url) || row.candidates.length >= 60) continue
+            existing.add(v.url)
+            row.candidates.push(v)
+          }
+          return { candidates: row.candidates }
+        }
         if (action === 'openReview') {
           const row = reviews.get(args.key)?.row
           const url =
@@ -1173,15 +1280,13 @@ function createDownloads({ bin, progress, hash, cacheCover, openExternal }) {
             seen.add(key)
             if (!approved.has(entry.key))
               approved.set(entry.key, { group: entry.group, songs: [] })
-            approved
-              .get(entry.key)
-              .songs.push({
-                ...entry.song,
-                positions: entry.positions,
-                reviewKey: key,
-                approved: choice.url,
-                duration: choice.duration,
-              })
+            approved.get(entry.key).songs.push({
+              ...entry.song,
+              positions: entry.positions,
+              reviewKey: key,
+              approved: choice.url,
+              duration: choice.duration,
+            })
           }
           return await download(
             [...approved.keys()],
