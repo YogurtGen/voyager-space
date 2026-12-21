@@ -1,0 +1,198 @@
+.videoViewport,
+.videoWorld,
+.boxFace,
+.boxFace video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.boxScene {
+  container-type: size;
+  cursor: grab;
+  touch-action: none;
+  background: #040a15;
+}
+.boxScene .videoWorld {
+  --side: 150cqh;
+  transform-style: preserve-3d;
+  transform: perspective(58cqh) rotateX(var(--pitch, 0rad))
+    rotateY(var(--yaw, 0rad));
+}
+.boxScene .boxFace {
+  width: var(--side);
+  height: var(--side);
+  inset: calc(50% - var(--side) / 2);
+  transform: translateZ(calc(var(--side) * -0.5));
+  backface-visibility: hidden;
+  background: radial-gradient(ellipse, #132943, #060d19 75%);
+  border: 1px solid #7ca2cd66;
+  display: grid;
+  place-items: center;
+}
+.boxScene .boxFace:hover {
+  border-color: #92caff;
+}
+.boxScene .boxFace:has(video) {
+  background: #040810;
+}
+.boxScene .boxFace small {
+  position: relative;
+}
+.movie:has(.boxShade) .filmControls {
+  visibility: hidden;
+}
+.boxScene:active {
+  cursor: grabbing;
+}
+.app.playbackFull.controlsIdle .boxScene {
+  cursor: none;
+}
+.emptySide {
+  display: grid;
+  place-items: center;
+  gap: 2cqh;
+  font: 600 5cqh Space;
+  color: #a6c9f2;
+}
+.emptySide svg {
+  width: 12cqh;
+  height: 12cqh;
+  border-radius: 50%;
+  padding: 2.8cqh;
+  background: #7bbdff20;
+  border: 1px solid #a7c8fa4d;
+}
+.boxNav,
+.boxPicker {
+  color: #f5f9ff;
+  background: #081426f2;
+  border: 1px solid #c0dbff30;
+  display: flex;
+  border-radius: 18px;
+  box-shadow: 0 8px 36px #0006;
+}
+.boxNav {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  top: 12px;
+  z-index: 2;
+  padding: 4px;
+  gap: 2px;
+  transition: opacity 0.2s;
+}
+.boxNav button {
+  padding: 0 11px;
+  border-radius: 18px;
+  height: 28px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #afc0d8;
+}
+.boxNav button[data-filled='true'] {
+  color: white;
+}
+.boxNav button[aria-pressed='true'] {
+  background: #93ccff;
+  color: #081623;
+}
+.boxNav .boxAdd {
+  background: #ffffff12;
+  padding: 0 7px;
+}
+.boxNav button:hover,
+.boxPicker button:hover {
+  background-color: #ffffff24;
+  color: white;
+}
+.playbackFull.controlsIdle .boxNav:not(:hover, :focus-within) {
+  opacity: 0;
+}
+.boxShade {
+  z-index: 5;
+  position: absolute;
+  inset: 0;
+  background: #03061399;
+  display: grid;
+  place-items: center;
+  grid-template-rows: 100%;
+  cursor: default;
+}
+.boxPicker {
+  flex-direction: column;
+  width: min(420px, 88%);
+  max-height: 92%;
+  padding: 14px;
+  gap: 9px;
+}
+.boxHeading,
+.boxPicker label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.boxHeading b {
+  margin-right: auto;
+  font: 650 18px Space;
+}
+.boxHeading button {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+.boxHeading button svg {
+  width: 16px;
+}
+.boxPicker label {
+  background: #ffffff0d;
+  border-radius: 10px;
+  padding: 0 12px;
+  color: #bbd1ea;
+}
+.boxPicker label input[type='search'] {
+  border: 0;
+  background: none;
+  padding: 9px 0;
+  margin: 0;
+  outline: none;
+}
+.boxPicker label:focus-within {
+  box-shadow: 0 0 0 1px #83b9f6;
+}
+.boxChoices {
+  overflow: auto;
+}
+.boxChoices button,
+.boxPicker .boxBrowse {
+  width: 100%;
+  flex-shrink: 0;
+  padding: 9px 11px;
+  border-radius: 9px;
+  justify-content: flex-start;
+}
+.boxChoices button[aria-pressed='true'],
+.boxPicker .boxBrowse {
+  color: #92c9ff;
+  background: #79bcff11;
+}
+.boxChoices span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.app .stageTools .projections button:last-child {
+  width: 66px;
+  gap: 5px;
+}
+@media (max-width: 1010px) {
+  .cinema .stageTools .icon {
+    width: 31px;
+    height: 31px;
+  }
+  .cinema .stageTools .rateTrigger {
+    min-width: 74px;
+    padding: 0 8px;
+  }
+}

@@ -535,6 +535,8 @@ export function VideoView({
 // Layout and interaction based on Chetan Verma's MIT Video Player.
 export function VideoControls({
   exitFull,
+  rateControl,
+  zoomControl,
   playing,
   toggle,
   speed,
@@ -586,6 +588,8 @@ export function VideoControls({
           onChange={(e) => pref({ volume: +e.target.value })}
         />
         <span />
+        {zoomControl}
+        {exitFull && rateControl}
         {exitFull ? (
           <button
             onClick={exitFull}

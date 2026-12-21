@@ -53,6 +53,15 @@ export const initialSound = {
 }
 const ease = (param, val) =>
   param.setTargetAtTime(val, engine.ctx.currentTime, 0.025)
+
+// At low rates use the media decoder's continuous resampling path. Repeating
+// short waveform segments for pitch correction can sound choppy at 0.25x.
+export function setPlayback(media, rate, keepSlowPitch) {
+  const preserve = rate >= 1 || !!keepSlowPitch
+  if (media.preservesPitch !== preserve) media.preservesPitch = preserve
+  if (media.defaultPlaybackRate !== rate) media.defaultPlaybackRate = rate
+  if (media.playbackRate !== rate) media.playbackRate = rate
+}
 class Engine {
   init(media) {
     if (this.ctx) return
@@ -152,7 +161,7 @@ class Engine {
     if (!this.ctx) return
     const m = this.nodes[0].media
     for (const { media } of this.nodes.slice(1)) {
-      media.playbackRate = m.playbackRate
+      setPlayback(media, m.playbackRate, m.preservesPitch)
       if (force && media.duration)
         media.currentTime = m.currentTime % media.duration
       if (m.paused) media.pause()

@@ -33,6 +33,8 @@
 }
 .online form textarea {
   resize: none;
+  overflow-wrap: anywhere;
+  word-break: break-all;
   line-height: 1.45;
   font-size: 14px;
   margin: 0;
@@ -86,6 +88,70 @@
 .linkChoices {
   max-height: clamp(98px, calc(94vh - 590px), 246px);
   overscroll-behavior: contain;
+}
+.collectionRow,
+.pickerHead,
+.pickerSearch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.collectionRow + .collectionRow {
+  margin-top: 4px;
+}
+.collectionRow > label,
+.pickerHead > div,
+.pickerSearch input {
+  flex: 1;
+  min-width: 0;
+}
+.collectionRow > button.pill,
+.pickerHead > button.pill {
+  color: var(--gold);
+  font-size: 13px;
+  padding: 8px 12px;
+}
+.pickerHead b,
+.pickerRows label div small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pickerHead b {
+  font-size: 18px;
+}
+.pickerSearch {
+  color: var(--dim);
+  padding: 8px 14px;
+  background: var(--field);
+  border: 1px solid var(--field-line);
+  border-radius: 12px;
+}
+.pickerSearch:focus-within {
+  border-color: var(--gold);
+}
+.pickerSearch input[type='search'] {
+  outline: none;
+  padding: 3px;
+  background: transparent;
+  border: 0;
+  margin: 0;
+}
+.online.trackPicker .pickerRows {
+  max-height: clamp(155px, calc(85vh - 340px), 425px);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.pickerRows .trackIndex {
+  min-width: 3ch;
+  text-align: right;
+}
+.pickerRows label + label {
+  margin-top: 2px;
+}
+.trackPicker .choiceTitle {
+  font-size: 14px;
 }
 .online .transferLine:has(.primary) {
   border-top: 1px solid #ffffff1c;
@@ -195,6 +261,46 @@
 .reviewTabs {
   justify-content: flex-start;
   margin-top: 12px;
+  flex-wrap: wrap;
+}
+.reviewTabs .retryTracks {
+  margin-left: auto;
+  color: var(--gold);
+  background: var(--field-hover);
+}
+.reviewMore {
+  flex-wrap: wrap;
+}
+.reviewMore button[aria-expanded='true'] {
+  color: var(--gold);
+}
+.manualSource {
+  margin: 8px 0;
+  border-block: 1px solid var(--field-line);
+  padding-block: 6px;
+}
+.manualSource small {
+  margin: 6px 9px 0;
+}
+.manualSource .reviewMore button {
+  color: var(--gold);
+}
+.extraSources {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--field-line);
+}
+.extraSources label {
+  font-size: 14px;
+  font-weight: 600;
+  gap: 8px;
+}
+.extraSources small {
+  width: 100%;
 }
 .reviewTabs button,
 .reviewMore button,
@@ -208,6 +314,49 @@
 .reviewTabs button[aria-pressed='true'] {
   background: #fff;
   color: #061329;
+}
+.reviewTabs .recheckTab[aria-pressed='false'],
+.reviewRows .recheckReason {
+  color: #ffcb91;
+}
+.reviewTabs .recheckTab[aria-pressed='false'] {
+  background: #ffba7014;
+}
+.reviewTabs .recheckTab[aria-pressed='true'] {
+  background: #ffdab1;
+  color: #291c0d;
+}
+.reviewRows .recheckReason {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin: 5px 0 2px;
+  gap: 5px;
+}
+.reviewRows .recheckReason small {
+  color: inherit;
+}
+.recheckReason button {
+  color: var(--gold);
+  font-size: 12px;
+  gap: 5px;
+  border-radius: 20px;
+  padding: 5px 9px;
+  background: var(--field-hover);
+}
+.reviewTabs button {
+  white-space: nowrap;
+}
+.reviewTabs {
+  gap: 4px;
+}
+.reviewRows article:has(.recheckReason) {
+  box-shadow: inset 2px 0 #ffcb9170;
+}
+.reviewRows .reviewEmpty {
+  text-align: center;
+  padding: 18px 6px;
 }
 .reviewMore {
   margin-top: 6px;

@@ -151,6 +151,7 @@ async function* walk(dir, stats) {
     } else if (d.isFile()) yield file
   }
 }
+const indexedSongs = new Map()
 async function indexOne(file, type, root, id) {
   const stem = path.parse(file).name,
     track = {
@@ -179,6 +180,7 @@ async function indexOne(file, type, root, id) {
       track.artist = c.artist || (pieces.length > 1 ? pieces.shift() : '')
       track.title = c.title || pieces.join(' - ')
       track.album = c.album || ''
+      track.isrc = c.isrcs?.[0]
       track.albumArtist = c.albumArtist || track.artist
       track.genre = c.genres?.join(', ') || ''
       track.number = (c.discNumber || 1) * 10000 + (c.trackNumber || 0)
@@ -222,6 +224,9 @@ async function scan(request, changed) {
       group.splice(0).map((args) => indexOne(...args)),
     )
     if (ticket !== revision) return
+    for (const { id, type, title, artist, duration, isrc, album } of items)
+      if (type === 'song')
+        indexedSongs.set(id, { id, title, artist, duration, isrc, album })
     if (changed) updates.push(...items)
     else main.webContents.send('batch', { items, ticket: request })
   }
@@ -250,6 +255,7 @@ async function scan(request, changed) {
         if (!seen.has(key)) {
           removed.push(key)
           media.delete(key)
+          indexedSongs.delete(key)
         }
     }
     if (changed) {
@@ -386,6 +392,11 @@ handle('pickCover', async () => {
   return cacheCover(bytes)
 })
 const downloads = createDownloads({
+  library: () => indexedSongs.values(),
+  isLocal: async (id) =>
+    media.has(id) && (await fs.stat(media.get(id)).catch(() => null))?.isFile(),
+  chooseAudio: () =>
+    pick(['mp3', 'flac', 'aac', 'wav', 'm4a', 'ogg', 'opus', 'weba']),
   openExternal: (url) => shell.openExternal(url),
   bin: path.join(__dirname, 'bin'),
   hash,

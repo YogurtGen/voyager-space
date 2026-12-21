@@ -665,6 +665,57 @@
 .cinema {
   overflow: hidden;
 }
+.movie :is(video, .pano) {
+  touch-action: none;
+}
+.movie.zoomed > :is(.videoViewport, .pano) {
+  transform: var(--view-transform);
+  cursor: grab;
+}
+.movie.zoomed > :is(.videoViewport, .pano):active {
+  cursor: grabbing;
+}
+.videoZoom,
+.projections {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #ffffff2b;
+  border-radius: 22px;
+  padding: 2px;
+  background: #080e1c66;
+}
+.filmControls .videoZoom button {
+  height: 29px;
+  width: 28px;
+  border-radius: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.filmControls .videoZoom button:nth-child(2) {
+  width: 50px;
+  font-size: 12px;
+}
+.app .stageTools .projections button {
+  width: 49px;
+  height: 32px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 18px;
+  background: transparent;
+}
+.projections > svg {
+  margin: 0 3px 0 9px;
+  color: #a6bad4;
+}
+.app .cinema .stageTools .projections button[aria-pressed='true'] {
+  background: #85c5ff;
+  color: #081526;
+}
+.app.playbackFull.controlsIdle
+  .cinema
+  .movie.zoomed
+  > :is(.videoViewport, .pano) {
+  cursor: none;
+}
 .videoWide .cinema .movie {
   width: 100%;
   height: calc(100% - 56px);

@@ -37,6 +37,12 @@ English is the default. Switch to Bahasa Indonesia in **Settings → Language**.
 
 **History** shows listening time and top tracks, artists and genres by year. The **sleep timer** can stop playback at the end of a track, after 30 minutes or after a custom interval.
 
+## Video controls
+
+Choose **180°** or **360°** for equirectangular video. Drag to look around. In **Box**, your current video plays in front of you. Click another wall to add a video from your library or disk. Headphones make it easier to hear the direction of each source. Click a wall to mute it or remove an extra video. Leaving Box closes the extra videos.
+
+Use **Ctrl + scroll** or pinch to zoom in on the pointer. Click the percentage to reset. The **1×** menu offers speeds from 0.25× to 3×. Slowing down lowers the pitch by default. Enable **Keep pitch when slowed** to retain the original key. Turn off **Smooth slow motion** if frame blending leaves trails in fast scenes.
+
 ## Keyboard shortcuts
 
 | Key | Action |
@@ -53,7 +59,7 @@ Playback, saved lyrics, playlists and history work offline. Library edits are st
 
 Starting with 0.1.3, Voyager migrates playlists from Chromium storage into a separate file on first launch. **Settings → Playlist backups → Open backup folder** opens the folder containing `library.json` and, after edits, `previous.json`. Copy `library.json` outside the profile for an independent backup. To restore missing playlists, close Voyager, put a copy named `restore.json` in that folder, and reopen the app. Existing IDs and names take priority. The file contains playlist details and references to local tracks. Keep your audio files in their original locations.
 
-- **Music imports** can use YouTube, YouTube Music and SoundCloud links. Spotify and Apple Music links supply public metadata only. With your permission, Voyager searches YouTube Music and YouTube for a matching recording. Matching can be imperfect. Enable SoundCloud as a fallback or search it alone. In **Needs review**, use **Auto Review** to preselect recordings with matching artists, titles and durations. Check the choices, search for other versions and confirm with **Download selected**. Matching uses metadata and cannot establish that recordings are identical.
+- **Music imports** support YouTube, YouTube Music and SoundCloud playlists. Spotify and Apple Music links supply public metadata only. You can search YouTube Music, YouTube, SoundCloud, Bandcamp, Audius and your local library for matches. **Auto Review** preselects the closest candidate for each track. Uncertain picks stay checked in **Need recheck**. Compare versions, change a source or uncheck a track before confirming with **Download selected**. Matching uses metadata and cannot establish that recordings are identical.
 - **Photo timeline** groups local photos by year and month. Highlights use local date and location tags when present, with the file modification date as a fallback. In Space, open a photo or video card to jump to its position in the library.
 - **Metadata and lyrics** can use iTunes for artwork and track details and LRCLIB for lyrics. Both options are enabled by default in the download dialog and can be turned off. Availability varies by track and service. Only save media you have permission to download.
 - **Voyager Vault** is experimental. Keep a separate backup and store your recovery key safely. **Encrypt a copy** keeps the original. **Move to Vault** moves it to the Recycle Bin after verification. Resetting the Vault permanently deletes its encrypted videos.

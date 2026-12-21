@@ -21,6 +21,7 @@ import { MusicNav } from './components/music-nav'
 import { createRoot } from 'react-dom/client'
 import {
   Play,
+  Box,
   Pause,
   SkipBack,
   SkipForward,
@@ -100,10 +101,13 @@ import {
   Star,
 } from 'lucide-react'
 import lib from './library.cjs'
-import { engine, initialSound, basePos } from './audio.js'
+import { engine, initialSound, basePos, setPlayback } from './audio.js'
+import { SpeedControl, SlowFrames } from './speed.jsx'
 import { Equalizer, OrbitRoom, useOutput } from './studio'
 import { PhotoEditor, pdfImages, exportPDF } from './photo.jsx'
 import { Panorama } from './panorama.jsx'
+import { VideoZoom } from './video-zoom.jsx'
+import { VideoBox } from './video-box.jsx'
 import './vault.css'
 import { createTrail } from './shuffle.cjs'
 import { useUpdates } from './updates.jsx'
@@ -114,6 +118,7 @@ import './ui.css'
 import './components/gallery.css'
 import './views.css'
 import './sky.css'
+import './speed.css'
 import {
   artwork,
   PopupView,
@@ -529,7 +534,10 @@ function App({ playlistState }) {
       )
     else if (playlistState.repair)
       toast(
-        t('Playlists restored from backup', 'Playlist dipulihkan dari cadangan'),
+        t(
+          'Playlists restored from backup',
+          'Playlist dipulihkan dari cadangan',
+        ),
       )
   }, [])
   E(() => {
@@ -730,7 +738,7 @@ function App({ playlistState }) {
     track.current = item
     el.src = item.src
     playEvent.current = null
-    el.playbackRate = speed
+    setPlayback(el, speed, cfg.keepSlowPitch)
     if (at > 0) el.currentTime = at
     seek(at)
     setDur(item.duration || 0)
@@ -1106,10 +1114,9 @@ function App({ playlistState }) {
       })
   }, [active, modal])
   E(() => {
-    m.current.defaultPlaybackRate = speed
-    m.current.playbackRate = speed
+    setPlayback(m.current, speed, cfg.keepSlowPitch)
     engine.sync()
-  }, [speed])
+  }, [speed, cfg.keepSlowPitch])
   E(() => {
     const el = m.current
     let last = performance.now()
@@ -1237,7 +1244,8 @@ function App({ playlistState }) {
       }
       if (e.key === 'Escape') {
         if (e.defaultPrevented || e.repeat || e.isComposing) return
-        if (document.querySelector('select:open')) return
+        if (document.querySelector('select:open, .rateMenu:popover-open'))
+          return
         if (modal === 'photo' && edit) setEdit(false)
         else if (modal) close()
         else if (dock) setDock(false)
@@ -1704,11 +1712,16 @@ function App({ playlistState }) {
       {t('Add folder', 'Tambah folder')}
     </button>
   )
-  function changeSpeed(n) {
-    setSpeed(n)
-    m.current.playbackRate = n
-    engine.sync()
-  }
+  const rateControl = (
+    <SpeedControl
+      speed={speed}
+      change={setSpeed}
+      {...{ video, cfg, pref, t }}
+    />
+  )
+  const box = video && big && pano === 'box'
+  const sphere = pano === 180 || pano === 360
+  const blendFrames = video && big && speed < 1 && cfg.smoothVideo !== false
   const nothing = (
     <div className="empty">
       <Folder size={40} />
@@ -1736,7 +1749,11 @@ function App({ playlistState }) {
       aria-label="Floating Lyric"
       data-running={!!overlayTarget}
       aria-haspopup="dialog"
-      title={overlayTarget ? t('Floating Lyric is on', 'Floating Lyric aktif') : 'Floating Lyric'}
+      title={
+        overlayTarget
+          ? t('Floating Lyric is on', 'Floating Lyric aktif')
+          : 'Floating Lyric'
+      }
       onClick={() => setModal('floatingLyric')}
     >
       <Captions size={19} />
@@ -2620,7 +2637,7 @@ function App({ playlistState }) {
           onDoubleClick={(e) => {
             if (
               e.target.closest(
-                'button, input, select, .panoTools, .filmControls',
+                'button, input, select, .panoTools, .filmControls, .boxScene, .boxNav, .boxShade',
               )
             )
               return
@@ -2628,57 +2645,93 @@ function App({ playlistState }) {
             fullscreen()
           }}
         >
-          <video
-            hidden={!video || pano}
-            ref={m}
-            playsInline
-            onClick={(e) => {
-              clearTimeout(clickDelay.current)
-              if (e.detail < 2) clickDelay.current = setTimeout(toggle, 225)
-            }}
-            onTimeUpdate={(e) => seek(e.target.currentTime)}
-            onDurationChange={(e) => setDur(e.target.duration || 0)}
-            onPlay={() => {
-              playState(true)
-              engine.sync(true)
-            }}
-            onPause={() => {
-              playState(false)
-              engine.sync()
-            }}
-            onSeeked={() => engine.sync(true)}
-            onEnded={() => {
-              if (
-                sleep === 'end' ||
-                (typeof sleep === 'number' && Date.now() >= sleep)
-              ) {
-                setSleep(null)
-                playEvent.current = null
-              } else if (loop.length === 2) {
-                jump(loop[0])
-                start()
-              } else step(1, true)
-            }}
-            onError={() => {
-              if (track.current) {
-                failed.current.add(track.current.id)
-                toast(
-                  t(
-                    'File unavailable or unsupported',
-                    'Berkas tidak tersedia atau tidak didukung',
-                  ),
-                )
-              }
-            }}
-          />
+          <div
+            className={'videoViewport' + (box ? ' boxScene' : '')}
+            hidden={!video || sphere}
+          >
+            <div className="videoWorld">
+              <div className="boxFace" data-face="0">
+                <video
+                  hidden={!video || sphere}
+                  ref={m}
+                  playsInline
+                  onClick={(e) => {
+                    if (box) return
+                    clearTimeout(clickDelay.current)
+                    if (e.detail < 2)
+                      clickDelay.current = setTimeout(toggle, 225)
+                  }}
+                  onTimeUpdate={(e) => seek(e.target.currentTime)}
+                  onDurationChange={(e) => setDur(e.target.duration || 0)}
+                  onPlay={() => {
+                    playState(true)
+                    engine.sync(true)
+                  }}
+                  onPause={() => {
+                    playState(false)
+                    engine.sync()
+                  }}
+                  onSeeked={() => engine.sync(true)}
+                  onEnded={() => {
+                    if (
+                      sleep === 'end' ||
+                      (typeof sleep === 'number' && Date.now() >= sleep)
+                    ) {
+                      setSleep(null)
+                      playEvent.current = null
+                    } else if (loop.length === 2) {
+                      jump(loop[0])
+                      start()
+                    } else if (box) {
+                      jump(0)
+                      start()
+                    } else step(1, true)
+                  }}
+                  onError={() => {
+                    if (track.current) {
+                      failed.current.add(track.current.id)
+                      toast(
+                        t(
+                          'File unavailable or unsupported',
+                          'Berkas tidak tersedia atau tidak didukung',
+                        ),
+                      )
+                    }
+                  }}
+                />
+                {blendFrames && !sphere && !box && <SlowFrames source={m} />}
+              </div>
+              {box && (
+                <VideoBox
+                  source={m}
+                  videos={allVideos}
+                  current={x}
+                  t={t}
+                  keepPitch={cfg.keepSlowPitch}
+                  reduced={cfg.reduced}
+                  smooth={blendFrames}
+                  replaceMain={(item) => {
+                    if (item.id !== x.id) {
+                      launch(item)
+                      setPano('box')
+                    }
+                  }}
+                />
+              )}
+            </div>
+          </div>
           {video && big && (
             <VideoControls
               exitFull={full ? () => fullscreen(false) : null}
+              rateControl={rateControl}
+              zoomControl={
+                <VideoZoom source={m} trackId={x.id} panorama={pano} t={t} />
+              }
+              changeSpeed={setSpeed}
               {...{
                 playing,
                 toggle,
                 speed,
-                changeSpeed,
                 pos,
                 dur,
                 jump,
@@ -2688,7 +2741,15 @@ function App({ playlistState }) {
               }}
             />
           )}
-          {pano && video && big && <Panorama source={m} t={t} />}
+          {sphere && video && big && (
+            <Panorama
+              key={pano}
+              degrees={pano}
+              source={m}
+              blend={blendFrames}
+              t={t}
+            />
+          )}
           {albumView && (
             <Listening
               id={x?.id}
@@ -2742,20 +2803,7 @@ function App({ playlistState }) {
           />
           <Icon icon={Rewind} label="−5s" onClick={() => skip(-5)} />
           <Icon icon={FastForward} label="+5s" onClick={() => skip(5)} />
-          <select
-            aria-label={t('Speed', 'Kecepatan')}
-            value={speed}
-            onChange={(e) => {
-              changeSpeed(+e.target.value)
-              e.target.blur()
-            }}
-          >
-            {[0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3].map((s) => (
-              <option value={s} key={s}>
-                {s}×
-              </option>
-            ))}
-          </select>
+          {big && !full && rateControl}
           <button
             className="pill"
             title={t('Loop A–B in seconds', 'Ulang A–B dalam detik')}
@@ -2767,15 +2815,27 @@ function App({ playlistState }) {
           </button>
           {video ? (
             <>
-              <button
-                className={'pill ' + (pano ? 'active' : '')}
-                title={t('360° panorama', 'Panorama 360°')}
-                aria-pressed={pano}
-                onClick={() => setPano(!pano)}
-              >
-                <Orbit />
-                360°
-              </button>
+              <div className="projections" role="group" aria-label="Panorama">
+                <Orbit size={17} />
+                {[180, 360].map((deg) => (
+                  <button
+                    key={deg}
+                    title={t(deg + '° panorama', 'Panorama ' + deg + '°')}
+                    aria-pressed={pano === deg}
+                    onClick={() => setPano(pano === deg ? false : deg)}
+                  >
+                    {deg}°
+                  </button>
+                ))}
+                <button
+                  title={t('Video box', 'Kotak video')}
+                  aria-pressed={box}
+                  onClick={() => setPano(box ? false : 'box')}
+                >
+                  <Box size={15} />
+                  Box
+                </button>
+              </div>
               <Icon
                 icon={Tag}
                 label={t('Edit tags', 'Edit tag')}
@@ -3024,7 +3084,10 @@ function App({ playlistState }) {
               onClick={async () => {
                 if (await api.playlistFolder())
                   toast(
-                    t('Could not open backup folder', 'Folder cadangan tidak bisa dibuka'),
+                    t(
+                      'Could not open backup folder',
+                      'Folder cadangan tidak bisa dibuka',
+                    ),
                   )
               }}
             >
@@ -3200,7 +3263,7 @@ function App({ playlistState }) {
               setCfg(defaults)
               setSound(initialSound)
               clearComp()
-              changeSpeed(1)
+              setSpeed(1)
               setLoop([])
               setLoopMode(0)
               shuffle(false)

@@ -1,0 +1,191 @@
+.app button.rateTrigger {
+  min-width: 82px;
+  width: auto;
+  height: 38px;
+  padding: 0 12px;
+  justify-content: space-between;
+  border: 1px solid #ffffff30;
+  background: #ffffff08;
+  border-radius: 20px;
+  color: #f6faff;
+  font-size: 13px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.app
+  button.rateTrigger:is(:hover, [data-adjusted='true'], :has(+ :popover-open)) {
+  color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 13%, transparent);
+  border-color: color-mix(in srgb, var(--gold) 45%, transparent);
+}
+.rateTrigger svg {
+  transition: transform 0.2s;
+}
+.rateTrigger:has(+ :popover-open) svg {
+  transform: rotate(180deg);
+}
+.app .rateMenu {
+  --tint: var(--cover-tone, #123760);
+  position: fixed;
+  position-area: top;
+  inset: auto;
+  margin: 0 0 10px;
+  width: min(314px, 90vw);
+  max-height: calc(100vh - 118px);
+  padding: 17px;
+  background: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--tint) 45%, #131824),
+    color-mix(in srgb, var(--tint) 20%, #080c14)
+  );
+  border: 1px solid #ffffff26;
+  border-radius: 18px;
+  box-shadow:
+    0 15px 50px #0006,
+    inset 0 1px #ffffff08;
+  color: #f9fbff;
+  font:
+    550 13px DM,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  transform-origin: bottom;
+}
+.rateMenu:popover-open {
+  animation: rateReveal 0.17s ease-out;
+}
+@keyframes rateReveal {
+  from {
+    opacity: 0;
+    transform: translateY(5px) scale(0.97);
+  }
+}
+.rateMenu header,
+.rateMenu label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.filmControls .rateMenu {
+  margin-bottom: 50px;
+}
+.rateMenu header {
+  font-size: 14px;
+  font-weight: 700;
+  padding: 0;
+}
+.rateMenu header > svg,
+.rateMenu output {
+  color: var(--gold);
+}
+.rateMenu output {
+  margin-left: auto;
+}
+.app .rateMenu button {
+  width: auto;
+  height: 32px;
+  border-radius: 9px;
+  background: #ffffff0d;
+  color: #eaf0fa;
+  border: 1px solid transparent;
+}
+.app .rateMenu header button {
+  width: 25px;
+  height: 25px;
+  background: transparent;
+}
+.app .rateMenu:popover-open button:enabled:hover {
+  background: #ffffff22;
+}
+.rateMenu .rateGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  padding-bottom: 15px;
+  margin-bottom: 13px;
+  border-bottom: 1px solid #ffffff1f;
+}
+.app .rateMenu:popover-open .rateGrid button[aria-pressed='true'] {
+  background: var(--gold);
+  color: #081222;
+  font-weight: 750;
+  border-color: transparent;
+}
+.app .rateMenu input[type='range'] {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 22px;
+  margin: 10px 0 12px;
+  background: linear-gradient(
+      90deg,
+      var(--gold) var(--rate),
+      #ffffff29 var(--rate)
+    )
+    center / 100% 4px no-repeat;
+  cursor: pointer;
+}
+.rateMenu input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  background: white;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  box-shadow: 0 1px 6px #0006;
+}
+.rateMenu label {
+  justify-content: space-between;
+  cursor: pointer;
+}
+.rateMenu label + label {
+  margin-top: 13px;
+}
+.rateMenu label small {
+  display: block;
+  font: 450 12px DM;
+  color: #c3cbd7;
+  margin-top: 2px;
+}
+.app .rateMenu input[type='checkbox'] {
+  appearance: none;
+  margin: 0;
+  flex: none;
+  width: 33px;
+  height: 19px;
+  border-radius: 20px;
+  padding: 3px;
+  background: #ffffff33;
+  transition: background-color 0.18s;
+  cursor: pointer;
+}
+.rateMenu input[type='checkbox']::after {
+  content: '';
+  display: block;
+  width: 13px;
+  height: 13px;
+  background: white;
+  border-radius: 50%;
+  transition: transform 0.18s;
+}
+.app .rateMenu input:checked {
+  background: var(--gold);
+}
+.rateMenu input:checked::after {
+  background: #0a1524;
+  transform: translateX(14px);
+}
+.app.playbackFull.controlsIdle .cinema .filmControls:has(:popover-open) {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: none;
+  cursor: auto;
+}
+.frameBlend {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}

@@ -5,9 +5,10 @@ const product = require('../package.json').productName
 async function build() {
   const base = path.dirname(require('electron'))
   const installer = process.argv.includes('--installer')
+  const preview = process.argv.includes('--preview') && !installer
   fs.mkdirSync('output', { recursive: true })
-  const dir = installer
-    ? fs.mkdtempSync(path.resolve('output', 'package-'))
+  const dir = installer || preview
+    ? fs.mkdtempSync(path.resolve('output', preview ? 'preview-' : 'package-'))
     : product
   if (process.argv.includes('--stage-exe')) {
     const target = path.join('output', product + '.exe')
@@ -28,7 +29,7 @@ async function build() {
   fs.copyFileSync('docs/PANDUAN.md', path.join(dir, 'PANDUAN.md'))
   const app = path.join(dir, 'resources/app')
   const dist = path.join(app, 'dist')
-  if (installer) {
+  if (installer || preview) {
     require('./vendor.cjs').verify()
     require('node:child_process').execFileSync(
       process.execPath,
@@ -45,6 +46,7 @@ async function build() {
     JSON.stringify({ name, productName, version, main }),
   )
   await stamp(path.join(dir, product + '.exe'))
+  if (preview) console.log(dir)
   if (installer) require('./installer.cjs')(dir)
 }
 async function stamp(executable) {
