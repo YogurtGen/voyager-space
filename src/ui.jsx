@@ -111,6 +111,7 @@ import { VideoZoom } from './video-zoom.jsx'
 import { VideoBox } from './video-box.jsx'
 import './vault.css'
 import { createTrail } from './shuffle.cjs'
+import { songSession, restoreSong } from './song-session.cjs'
 import { useUpdates } from './updates.jsx'
 import { useDiscord, DiscordSettings } from './discord.jsx'
 import { Online } from './online.jsx'
@@ -462,6 +463,7 @@ function App({ playlistState }) {
     [loopMode, setLoopMode] = stored('repeat', 0),
     [random, shuffle] = stored('shuffle', false)
   const trail = M(createTrail, [])
+  const [session] = S(() => songSession(localStorage, log, cfg.history))
   E(() => {
     trail.clear()
   }, [random, trail])
@@ -683,7 +685,10 @@ function App({ playlistState }) {
     () => songs[0] || music.find((x) => x.type === 'video'),
     [music, songs],
   )
-  const current = queue[idx] || fallback
+  const current =
+    queue[idx] ||
+    (session.pending && byid.get(session.pending.id)) ||
+    (session.pending && scanning ? null : fallback)
   const x = byid.get(current?.id) || current
   const video = x?.type === 'video'
   const discordStatus = useDiscord(cfg, m, track, x, modal === 'vault')
@@ -756,6 +761,7 @@ function App({ playlistState }) {
   }
   function openSource(item, at = 0, play = true) {
     if (!item) return
+    session.detach()
     const el = m.current
     clearComp()
     el.pause()
@@ -1116,6 +1122,48 @@ function App({ playlistState }) {
     document.body.classList.toggle('reduced', !!cfg.reduced)
   }, [cfg.lang, cfg.reduced])
   E(() => {
+    // The scanner posts the first file separately, then batches. Wait for
+    // the collection to be built, and never override a user selection.
+    if (
+      !cfg.history ||
+      scanning ||
+      !session.pending ||
+      !byid.has(session.pending.id)
+    )
+      return
+    const restored = restoreSong(session.pending, songs, collections)
+    if (!restored) return
+    queueSource.current = restored.source
+    setQ(restored.queue)
+    setIdx(restored.index)
+    openSource(restored.item, restored.at, false)
+  }, [cfg.history, scanning, songs, collections, byid])
+  E(() => {
+    if (!cfg.history) {
+      session.clear()
+      return
+    }
+    const el = m.current
+    const playing = () =>
+      session.playing(track.current, el, queueSource.current)
+    const save = () => session.save(track.current, el, queueSource.current)
+    const checkpoint = () =>
+      session.save(track.current, el, queueSource.current, true)
+    el.addEventListener('playing', playing)
+    el.addEventListener('timeupdate', checkpoint)
+    for (const name of ['pause', 'seeked', 'ended'])
+      el.addEventListener(name, save)
+    window.addEventListener('pagehide', save)
+    if (!el.paused && el.readyState >= 3) playing()
+    return () => {
+      el.removeEventListener('playing', playing)
+      el.removeEventListener('timeupdate', checkpoint)
+      for (const name of ['pause', 'seeked', 'ended'])
+        el.removeEventListener(name, save)
+      window.removeEventListener('pagehide', save)
+    }
+  }, [cfg.history, session])
+  E(() => {
     engine.update(sound, cfg.volume, comp)
   }, [sound, cfg.volume, comp])
   E(() => {
@@ -1377,6 +1425,7 @@ function App({ playlistState }) {
       if (current) openSource(item, at, wasPlaying)
       return false
     }
+    session.replace(id, replacement)
     const changeIds = (ids) =>
       ids.flatMap((v) => (v !== id ? [v] : replacement ? [replacement.id] : []))
     const changeItems = (items) =>
@@ -2513,6 +2562,7 @@ function App({ playlistState }) {
                           )
                         ) {
                           setLog([])
+                          session.clear()
                           setYear(new Date().getFullYear())
                           playEvent.current = null
                           resume.current = {}
