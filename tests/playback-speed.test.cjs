@@ -2,6 +2,24 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const { setPlayback, engine } = require('../src/audio.js')
 const { frameQueue, readAhead } = require('../src/slow-frames.js')
+const { flowSize } = require('../src/optical-flow.js')
+
+test('flow analysis stays bounded for 4K, portrait and narrow video', () => {
+  for (const [w, h] of [
+    [3840, 2160],
+    [2160, 3840],
+    [1280, 80],
+    [15, 12],
+  ]) {
+    for (const economy of [true, false]) {
+      const [x, y] = flowSize(w, h, economy)
+      assert(Math.max(x, y) <= (economy ? 384 : 640))
+      assert(Math.min(x, y) >= 16)
+      assert.equal((x % 16) + (y % 16), 0)
+      if (w >= 16) assert.equal(x > y, w > h)
+    }
+  }
+})
 
 test('slow playback resamples by default and extra tracks follow both speed and pitch', () => {
   const primary = {},

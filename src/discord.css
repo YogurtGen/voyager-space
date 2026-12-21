@@ -1,0 +1,79 @@
+.discordSection .switch {
+  width: 100%;
+  gap: 18px;
+  text-align: left;
+}
+.discordSection .switch i {
+  flex-shrink: 0;
+}
+.discordSection small {
+  display: block;
+  margin-top: 4px;
+  color: var(--dim);
+  font-size: 12px;
+  line-height: 1.45;
+  font-weight: 450;
+}
+.discordCard {
+  padding: 15px 17px;
+  margin-top: 14px;
+  border: 1px solid var(--line);
+  background: linear-gradient(125deg, #ffffff0b, transparent), #0003;
+  border-radius: 16px;
+}
+.discordLine,
+.discordPreview,
+.discordProgress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.discordLine {
+  font-size: 13px;
+  font-weight: 650;
+}
+.discordPreview {
+  margin: 12px 0;
+  gap: 13px;
+}
+.discordPreview > img,
+.discordPreview > svg {
+  width: 66px;
+  height: 66px;
+  flex-shrink: 0;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.discordPreview > svg {
+  background: #ffffff12;
+  padding: 18px;
+}
+.discordPreview > div {
+  flex: 1;
+  min-width: 0;
+}
+.discordPreview b,
+.discordPreview span {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.discordPreview span {
+  color: var(--dim);
+  font-size: 13px;
+}
+.discordProgress {
+  margin-top: 7px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.discordProgress progress {
+  flex: 1;
+  min-width: 0;
+  height: 5px;
+  accent-color: var(--gold);
+}
+.discordCard small[data-status='active'] {
+  color: #7ae8b5;
+}

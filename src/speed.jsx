@@ -89,7 +89,10 @@ export function SpeedControl({ speed, change, video, cfg, pref, t }) {
         </label>
         {video && (
           <label>
-            {t('Smooth slow motion', 'Perhalus gerak lambat')}
+            <div>
+              {t('Smooth slow motion', 'Perhalus gerak lambat')}
+              <small>Optical flow · {t('Below 1×', 'Di bawah 1×')}</small>
+            </div>
             <input
               type="checkbox"
               role="switch"

@@ -1545,6 +1545,12 @@ function createDownloads({
         }
       }
       const extra = {}
+      if (cover) {
+        const image = require('./discord.cjs').publicImage(
+          cover === album ? meta.albumImage : meta.image,
+        )
+        if (image) extra.publicCover = image
+      }
       if (existing) {
         for (const k of ['album', 'genre', 'albumArtist', 'artist'])
           if (meta[k]) extra[k] = meta[k]
@@ -1555,6 +1561,7 @@ function createDownloads({
         extra.albumCover = await cacheCover(album).catch(() => undefined)
       return {
         id: hash(file),
+        file,
         extra,
         lyric,
         existing: !!existing,
@@ -1805,6 +1812,84 @@ function createDownloads({
       active = new AbortController()
       try {
         const signal = active.signal
+        // Refind runs in a separate downloader so a playlist waiting for
+        // review keeps its candidates, selections and local file handles.
+        if (action === 'refind') {
+          reviews.clear()
+          manualFiles.clear()
+          let song = track(args.title, args.artist, args.duration)
+          let link = args.url ? parseLink(args.url, false) : null
+          if (link?.kind === 'short') {
+            link = (await page(link, signal)).link
+            if (!link) fail('link')
+            if (link.trackUrl) link = parseLink(link.trackUrl, false)
+            args = { ...args, url: link.url }
+          }
+          const catalogue =
+            link && ['Spotify', 'Apple Music'].includes(link.source)
+          if (catalogue) {
+            if (link.kind !== 'track') fail('link')
+            const [item] = await resolve(link, signal)
+            if (item?.tracks?.length !== 1) fail('link')
+            song = item.tracks[0]
+          }
+          if (!song.title) fail('empty')
+          const key = ++seq
+          const row = { key, candidates: [] }
+          reviews.set(key, {
+            row,
+            song,
+            originalId: args.id,
+            match: true,
+            soundcloud: true,
+            providers: ['Bandcamp', 'Audius'],
+          })
+          if ((link && !catalogue) || args.file) {
+            const result = await manualSource({ ...args, key }, signal)
+            return { ...result, key }
+          }
+          args = { key }
+          action = 'moreReview'
+        }
+        if (action === 'refindSave') {
+          const entry = reviews.get(args.key)
+          const choice = entry?.row.candidates[args.index]
+          if (
+            !choice?.url ||
+            !Number.isInteger(args.index) ||
+            entry.originalId !== args.id
+          )
+            fail('link')
+          const folder = args.folder
+          const slug = hash(choice.url).slice(0, 12)
+          if (
+            choice.url === 'local:' + args.id ||
+            args.originalName?.toLowerCase().endsWith(' [' + slug + '].mp3')
+          )
+            fail('same')
+          await fs.mkdir(folder, { recursive: true })
+          const files = new Map()
+          for (const name of await fs.readdir(folder))
+            if (name.endsWith(' [' + slug + '].mp3')) files.set(slug, name)
+          const song = {
+            ...entry.song,
+            approved: choice.url,
+            duration: choice.duration || 0,
+            url: '',
+          }
+          return await saveOne(
+            song,
+            {
+              folder,
+              signal,
+              files,
+              writing: new Map(),
+              lookup: true,
+              withLyrics: true,
+            },
+            () => {},
+          )
+        }
         if (action === 'inspect') return await inspect(args.links, signal)
         if (action === 'manualSource') return await manualSource(args, signal)
         if (action === 'tracks') {
@@ -1849,7 +1934,12 @@ function createDownloads({
             .sort((a, b) => b.score - a.score)
           // Keep indexes stable while the user is comparing existing selections.
           mergeCandidates(row.candidates, matches)
-          return { candidates: row.candidates }
+          return {
+            candidates: row.candidates,
+            key: row.key,
+            title: song.title,
+            artist: song.artist,
+          }
         }
         if (action === 'openReview') {
           const row = reviews.get(args.key)?.row

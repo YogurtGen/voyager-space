@@ -152,6 +152,41 @@ async function* walk(dir, stats) {
   }
 }
 const indexedSongs = new Map()
+const { fileHints, trackCare } = require('./track-care.cjs')
+const care = trackCare(path.join(data, 'SongDetails'), cacheCover)
+const rememberSong = ({
+  id,
+  title,
+  artist,
+  duration,
+  isrc,
+  album,
+  albumArtist,
+  genre,
+  cover,
+  words,
+}) =>
+  indexedSongs.set(id, {
+    id,
+    title,
+    artist,
+    duration,
+    isrc,
+    album,
+    albumArtist,
+    genre,
+    cover,
+    hasWords: !!words,
+  })
+const discord = require('./discord.cjs').discordPresence((status) => {
+  if (main && !main.isDestroyed() && !main.webContents.isDestroyed())
+    main.webContents.send('discordStatus', status)
+})
+handle('discord', (song) => {
+  if (song === 'transition') return discord.transition()
+  if (!song || !indexedSongs.has(song.id)) return discord.close()
+  discord.update(song)
+})
 async function indexOne(file, type, root, id) {
   const stem = path.parse(file).name,
     track = {
@@ -176,9 +211,9 @@ async function indexOne(file, type, root, id) {
     })
     track.duration = format.duration
     if (type === 'song') {
-      const pieces = stem.split(' - ')
-      track.artist = c.artist || (pieces.length > 1 ? pieces.shift() : '')
-      track.title = c.title || pieces.join(' - ')
+      const hints = fileHints(stem)
+      track.artist = c.artist || hints.artist
+      track.title = c.title || hints.title
       track.album = c.album || ''
       track.isrc = c.isrcs?.[0]
       track.albumArtist = c.albumArtist || track.artist
@@ -199,6 +234,7 @@ async function indexOne(file, type, root, id) {
       track.cover = '/cover/' + key
     }
   } catch {}
+  if (type === 'song') await care.restore(track, file)
   return track
 }
 let activeScan = null
@@ -224,9 +260,7 @@ async function scan(request, changed) {
       group.splice(0).map((args) => indexOne(...args)),
     )
     if (ticket !== revision) return
-    for (const { id, type, title, artist, duration, isrc, album } of items)
-      if (type === 'song')
-        indexedSongs.set(id, { id, title, artist, duration, isrc, album })
+    for (const item of items) if (item.type === 'song') rememberSong(item)
     if (changed) updates.push(...items)
     else main.webContents.send('batch', { items, ticket: request })
   }
@@ -391,7 +425,7 @@ handle('pickCover', async () => {
   if (!bytes || !imageType(bytes)) throw Error('cover')
   return cacheCover(bytes)
 })
-const downloads = createDownloads({
+const downloadOptions = {
   library: () => indexedSongs.values(),
   isLocal: async (id) =>
     media.has(id) && (await fs.stat(media.get(id)).catch(() => null))?.isFile(),
@@ -402,7 +436,9 @@ const downloads = createDownloads({
   hash,
   cacheCover,
   progress: (status) => main?.webContents.send('transfer', status),
-})
+}
+const downloads = createDownloads(downloadOptions)
+const replacements = createDownloads({ ...downloadOptions, progress: () => {} })
 const { latest, downloadInstaller } = require('./updates.cjs')
 const currentVersion = require('../package.json').version
 let offer,
@@ -511,19 +547,106 @@ handle('destination', async (pickFolder) => {
   }
   return destination
 })
+async function registerMusic(folder) {
+  let root = roots.find((v) => v.dir.toLowerCase() === folder.toLowerCase())
+  if (!root) roots.push({ dir: folder, kinds: ['song'] })
+  else if (!root.kinds.includes('song')) root.kinds.push('song')
+  await saveRoots()
+}
 handle('online', async (action, args) => {
   if (action === 'cancel') return downloads.cancel()
+  if (action === 'refind' || action === 'refindSave') return { error: 'link' }
   const folder = destination
   const result = await downloads.perform(action, { ...args, folder })
   if (result.saved || result.existing) {
-    let root = roots.find((v) => v.dir.toLowerCase() === folder.toLowerCase())
-    if (!root) roots.push({ dir: folder, kinds: ['song'] })
-    else if (!root.kinds.includes('song')) root.kinds.push('song')
-    await saveRoots()
+    await registerMusic(folder)
   }
   return result
 })
-app.on('before-quit', () => downloads.cancel())
+let finding
+handle('songTool', async (action, args = {}) => {
+  try {
+    if (action === 'cancel') return replacements.cancel()
+    if (action === 'stopScan') return finding?.abort()
+    const { id } = args
+    const source = media.get(id)
+    const indexed = indexedSongs.get(id)
+    if (!source || !indexed || hash(source) !== id) return { error: 'missing' }
+    if (action === 'find') {
+      if (finding) return { error: 'busy' }
+      finding = new AbortController()
+      try {
+        const query = {
+          ...indexed,
+          hasWords: indexed.hasWords || args.hasWords,
+          cover: indexed.cover || args.hasCover,
+        }
+        for (const field of [
+          'artist',
+          'title',
+          'album',
+          'albumArtist',
+          'genre',
+        ]) {
+          if (typeof args[field] === 'string' && args[field].trim())
+            query[field] = args[field].trim().slice(0, 240)
+        }
+        const result = await care.find(query, source, finding.signal)
+        if (indexedSongs.get(id) === indexed)
+          Object.assign(indexed, result.fields)
+        return result
+      } finally {
+        finding = null
+      }
+    }
+    if (action === 'checkFile')
+      return { version: await care.stamp(source), path: source }
+    if (action === 'trash') {
+      if (args.version !== (await care.stamp(source)))
+        return { error: 'changed' }
+      if (args.replacement) {
+        const other = media.get(args.replacement)
+        if (
+          !other ||
+          id === args.replacement ||
+          !indexedSongs.has(args.replacement) ||
+          (await care.stamp(other)) !== args.replacementVersion
+        )
+          return { error: 'changed' }
+      }
+      await shell.trashItem(source)
+      media.delete(id)
+      indexedSongs.delete(id)
+      return { ok: true }
+    }
+    if (!['refind', 'openReview', 'refindSave'].includes(action))
+      return { error: 'link' }
+    const folder = destination
+    const result = await replacements.perform(action, {
+      ...args,
+      folder,
+      originalName: path.basename(source),
+    })
+    if (action !== 'refindSave' || result.error) return result
+    const { file, extra } = result
+    if (!file || result.id === id || path.dirname(file) !== folder)
+      return { error: 'same' }
+    const next = await indexOne(file, 'song', folder, result.id)
+    if (!next.duration) return { error: 'format' }
+    const version = await care.stamp(file)
+    await registerMusic(folder)
+    media.set(next.id, file)
+    rememberSong(next)
+    return { next, extra, version }
+  } catch {
+    return { error: 'file' }
+  }
+})
+app.on('before-quit', () => {
+  downloads.cancel()
+  replacements.cancel()
+  finding?.abort()
+})
 handle('choose', async () => {
   const r = await dialog.showOpenDialog(main, {
     properties: ['openDirectory', 'multiSelections'],
@@ -565,7 +688,9 @@ handle('lrc', async (id, manual) => {
   const src = manual
     ? await pick(['lrc', 'txt'])
     : path.join(path.dirname(f), path.parse(f).name + '.lrc')
-  return readSmall(src).catch(() => '')
+  const text = await readSmall(src).catch(() => '')
+  if (text || manual || !indexedSongs.has(id)) return text
+  return (await care.read(id, f))?.lyrics || ''
 })
 handle('playlists', (action, lists) => playlists.run(action, lists))
 handle('playlistFolder', () => shell.openPath(path.join(data, 'Playlists')))
@@ -848,6 +973,7 @@ app.whenReady().then(async () => {
   main.on('enter-full-screen', syncScreen)
   main.on('leave-full-screen', syncScreen)
   main.on('closed', () => {
+    discord.close()
     revision++
     monitor.close()
     main = null
@@ -856,6 +982,8 @@ app.whenReady().then(async () => {
   })
   main.on('minimize', lock)
   main.webContents.on('render-process-gone', () => vault.lock())
+  main.webContents.on('render-process-gone', () => discord.close())
+  main.webContents.on('did-start-loading', () => discord.close())
   powerMonitor.on('lock-screen', lock)
   powerMonitor.on('suspend', lock)
   const fitPanel = () => {

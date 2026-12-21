@@ -1,3 +1,4 @@
+import { opticalFlow, warp } from './optical-flow.js'
 import { readAhead } from './slow-frames.js'
 import { panoramaYaw } from './video-zoom.js'
 
@@ -8,15 +9,43 @@ export function renderVideo(c, video, blend, degrees, params) {
     depth: false,
   })
   if (!g) return
-  const p = g.createProgram()
-  for (const [type, str] of [
-    [
-      g.VERTEX_SHADER,
-      'attribute vec2 a;varying vec2 v;void main(){v=a;gl_Position=vec4(a,0.,1.);}',
-    ],
-    [
-      g.FRAGMENT_SHADER,
-      `precision highp float;uniform vec4 u;uniform sampler2D img,prev;uniform float fade;varying vec2 v;
+  // A few drivers dither even RGBA8 offscreen writes. The flow map contains
+  // data, so even a one-bit change would cause visible movement at rest.
+  g.disable(g.DITHER)
+  function compile(fragment) {
+    const p = g.createProgram()
+    const vertex =
+      'attribute vec2 a;varying vec2 v;void main(){v=a;gl_Position=vec4(a,0.,1.);}'
+    for (const [type, str] of [
+      [g.VERTEX_SHADER, vertex],
+      [
+        g.FRAGMENT_SHADER,
+        'precision highp float; varying vec2 v;\n' + fragment,
+      ],
+    ]) {
+      const sh = g.createShader(type)
+      g.shaderSource(sh, str)
+      g.compileShader(sh)
+      g.attachShader(p, sh)
+      g.deleteShader(sh)
+    }
+    g.bindAttribLocation(p, 0, 'a')
+    g.linkProgram(p)
+    if (!g.getProgramParameter(p, g.LINK_STATUS)) {
+      console.warn('Video shader unavailable', g.getProgramInfoLog(p))
+      g.deleteProgram(p)
+      return null
+    }
+    return p
+  }
+  const motion =
+    blend && video.requestVideoFrameCallback && window.VideoFrame
+      ? opticalFlow(g, compile)
+      : null
+  if (!motion && !degrees) return
+  const p =
+    compile(`uniform vec4 u; uniform sampler2D img,prev;uniform float fade;
+  ${motion ? warp : ''}
   void main(){
   ${
     degrees
@@ -29,22 +58,15 @@ export function renderVideo(c, video, blend, degrees, params) {
   `
       : 'vec2 uv=vec2(.5+.5*v.x,.5-.5*v.y);'
   }
-  gl_FragColor=texture2D(img,uv);
-  if(fade>0.)gl_FragColor=mix(gl_FragColor,texture2D(prev,uv),fade);}`,
-    ],
-  ]) {
-    const sh = g.createShader(type)
-    g.shaderSource(sh, str)
-    g.compileShader(sh)
-    g.attachShader(p, sh)
-    g.deleteShader(sh)
-  }
-  g.linkProgram(p)
-  if (!g.getProgramParameter(p, g.LINK_STATUS)) {
-    g.deleteProgram(p)
+  gl_FragColor=${motion ? 'interpolateFrames(uv,fade)' : 'texture2D(img,uv)'};}`)
+  if (!p) {
+    motion?.close()
     return
   }
   g.useProgram(p)
+  const unit = g.getUniformLocation(p, 'unit')
+  g.uniform1i(g.getUniformLocation(p, 'field'), 2)
+  g.uniform1i(g.getUniformLocation(p, 'scene'), 3)
   const b = g.createBuffer(),
     textures = [g.createTexture(), g.createTexture()],
     fade = g.getUniformLocation(p, 'fade'),
@@ -86,10 +108,9 @@ export function renderVideo(c, video, blend, degrees, params) {
     nativeFrame()
     video.addEventListener('seeked', invalidate)
   }
-  const reader =
-    blend && video.requestVideoFrameCallback && window.VideoFrame
-      ? readAhead(video)
-      : null
+  const reader = motion ? readAhead(video) : null
+  let economy = false,
+    missed = 0
   const upload = (tex, image) => {
     g.bindTexture(g.TEXTURE_2D, tex)
     g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, image)
@@ -123,6 +144,7 @@ export function renderVideo(c, video, blend, degrees, params) {
         aspect,
       )
     }
+    const changed = earlier !== lastA || later !== lastB
     // The next frame normally becomes the previous one. Reuse its texture.
     if (pair && earlier === lastB && earlier !== lastA) {
       textures.reverse()
@@ -144,6 +166,23 @@ export function renderVideo(c, video, blend, degrees, params) {
       upload(textures[1], later)
       lastB = later
     } else g.bindTexture(g.TEXTURE_2D, textures[1])
+    if (motion && earlier !== later && changed) {
+      const step = motion.update(
+        textures[0],
+        textures[1],
+        video.videoWidth,
+        video.videoHeight,
+        economy,
+      )
+      g.useProgram(p)
+      g.uniform2f(unit, ...step)
+    } else if (motion && earlier === later) {
+      for (const slot of [2, 3]) {
+        g.activeTexture(g.TEXTURE0 + slot)
+        g.bindTexture(g.TEXTURE_2D, textures[0])
+      }
+      lastB = undefined
+    }
     g.uniform1f(fade, mix)
     g.drawArrays(g.TRIANGLE_STRIP, 0, 4)
     if (!shown) {
@@ -162,21 +201,36 @@ export function renderVideo(c, video, blend, degrees, params) {
     }
     // Avoid shading at 144/240 Hz for a 6–30 fps stream.
     if (!degrees && now - lastDraw < 1000 / 75) return
+    // Downshift only on sustained load, ignoring pauses and seek spikes.
+    const elapsed = now - lastDraw
+    if (shown && motion && !economy && elapsed < 200) {
+      missed = Math.max(0, missed + (elapsed > 36 ? 2 : -1))
+      if (missed >= 18) economy = true
+    }
     lastDraw = now
     try {
       paint(failed ? null : reader?.sample())
     } catch {
+      g.useProgram(p)
       failed = true
       reader?.close()
       if (!degrees) c.hidden = true
     }
   }
+  function contextLost() {
+    cancelAnimationFrame(request)
+    reader?.close()
+    c.hidden = true
+  }
+  c.addEventListener('webglcontextlost', contextLost)
   request = requestAnimationFrame(draw)
   return () => {
     cancelAnimationFrame(request)
+    c.removeEventListener('webglcontextlost', contextLost)
     if (nativeCallback != null) video.cancelVideoFrameCallback(nativeCallback)
     video.removeEventListener('seeked', invalidate)
     reader?.close()
+    motion?.close()
     g.deleteProgram(p)
     g.deleteBuffer(b)
     for (const tex of textures) g.deleteTexture(tex)

@@ -21,6 +21,7 @@ import {
   Check,
   ImagePlus,
   PenLine,
+  Sparkles,
   ListMusic,
   ListPlus,
   Clock3,
@@ -259,6 +260,7 @@ export function SongMenu({
   heart,
   liked,
   details,
+  tools,
 }) {
   const [sub, setSub] = useState(false),
     [q, search] = useState('')
@@ -391,6 +393,27 @@ export function SongMenu({
           })}
           <hr />
           {item(PenLine, t('Edit details', 'Edit detail'), details)}
+          {tools && (
+            <>
+              {item(
+                Sparkles,
+                t('Auto-find details', 'Cari detail otomatis'),
+                () => tools('findDetails'),
+              )}
+              {item(Search, t('Refind this song', 'Cari ulang lagu ini'), () =>
+                tools('refind'),
+              )}
+              <hr />
+              <button
+                role="menuitem"
+                className="trashTrack"
+                onClick={() => tools('trashSong')}
+              >
+                <Trash2 size={17} />
+                {t('Delete song', 'Hapus lagu')}
+              </button>
+            </>
+          )}
         </>
       )}
     </div>

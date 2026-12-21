@@ -37,11 +37,29 @@ English is the default. Switch to Bahasa Indonesia in **Settings → Language**.
 
 **History** shows listening time and top tracks, artists and genres by year. The **sleep timer** can stop playback at the end of a track, after 30 minutes or after a custom interval.
 
+## Fix a song in your library
+
+Right-click a local song or open its **…** menu.
+
+- **Refind this song** searches by title and artist. You can also paste a supported track link or pick a local audio file. Spotify and Apple Music links identify the recording for a search on other sources. Select a result and choose **Save & preview** to listen. **Keep both** leaves the original in place. **Replace** sends the old audio to the Windows Recycle Bin and transfers its playlist positions, favorites and queue entries to the new recording.
+- **Delete song** shows the file path before moving the audio to the Recycle Bin and removing its library references. Separate lyric files stay in place. To keep the file and remove it from just one playlist, choose **Remove from playlist**.
+- **Auto-find details** fills missing artwork, artist, album, genre and lyrics. Use **Settings → Scan music folders** for one folder or all music folders. For untagged music, names like `Artist - Title.mp3` work best.
+
+**Settings → Auto-find song details** is off by default. Enabling it checks manually imported songs and watches for new additions. Lookups send metadata from tags or filenames to iTunes and LRCLIB. Audio stays on the device. Matches are saved in the Voyager profile and do not rewrite the source files. Existing artwork, edits and local lyrics take priority.
+
+## Discord Rich Presence
+
+Turn on **Settings → Discord Rich Presence** to show your current song, artist and progress on your Discord profile. Open the Discord desktop app and allow activity sharing in Discord. Pausing, switching to video, opening Vault or turning sharing off clears the music activity.
+
+Sharing is off by default. Voyager can use public artwork URLs saved with new imports. **Look up missing covers** optionally sends the artist and title to iTunes to find a matching public cover. Local images and media files stay on your device.
+
 ## Video controls
 
 Choose **180°** or **360°** for equirectangular video. Drag to look around. In **Box**, your current video plays in front of you. Click another wall to add a video from your library or disk. Headphones make it easier to hear the direction of each source. Click a wall to mute it or remove an extra video. Leaving Box closes the extra videos.
 
-Use **Ctrl + scroll** or pinch to zoom in on the pointer. Click the percentage to reset. The **1×** menu offers speeds from 0.25× to 3×. Slowing down lowers the pitch by default. Enable **Keep pitch when slowed** to retain the original key. Turn off **Smooth slow motion** if frame blending leaves trails in fast scenes.
+Use **Ctrl + scroll** or pinch to zoom in on the pointer. Click the percentage to reset. The **1×** menu offers speeds from 0.25× to 3×. Slowing down lowers the pitch by default. Enable **Keep pitch when slowed** to retain the original key.
+
+Below 1×, **Smooth slow motion** uses GPU optical flow to estimate intermediate frames on your device. In Box, only the focused video uses optical flow. Fast motion and overlapping subjects can still cause distortion. Turn off the option to show the original frames.
 
 ## Keyboard shortcuts
 

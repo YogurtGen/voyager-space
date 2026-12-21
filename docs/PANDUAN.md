@@ -30,7 +30,7 @@ Arahkan kursor ke ikon di tengah untuk melihat namanya. Tekan **Esc** untuk kemb
 - Arahkan kursor ke ikon headphone di kiri bawah untuk membuka kontrol pemutaran, lirik, efek audio dan panel mengambang.
 - **Videos** menyediakan mode Casual dan Slide. Buka video untuk mengatur kecepatan, loop A–B atau mode panorama 360° untuk video equirectangular. Isi kolom Artist dan tag lain melalui editor video. Tombol dua panah diagonal menyesuaikan video dengan jendela. Gunakan ikon empat panah paling kanan, klik dua kali video, atau tekan **F** atau **F11** untuk layar penuh. Di layar penuh, menu disembunyikan. Arahkan kursor ke tepi bawah untuk melihat kontrol pemutaran dan tombol keluar. **Esc** menutup dialog yang aktif terlebih dahulu, lalu keluar dari layar penuh. Lompat ±5 detik melewati batas A–B akan mematikan pengulangan. Lirik video dapat dibaca dari file LRC yang namanya sama.
 - **Kecepatan putar** tersedia lewat tombol **1×** di Now Playing dan pemutar video. Pilih preset 0,25× hingga 3× atau geser slider dengan langkah 0,05×. Tombol panah melingkar mengembalikan kecepatan ke 1×. Saat diperlambat, nada ikut turun agar suara lebih mulus. Aktifkan **Pertahankan nada saat lambat** jika kamu ingin nada asli. Pada kecepatan sangat rendah, opsi ini bisa membuat suara bergetar.
-- **Perhalus gerak lambat** membaca beberapa frame lebih awal dan membaurkannya mengikuti waktu pemutaran. Fitur ini berlaku di video biasa, panorama 180° dan 360°, serta sisi Box yang sedang dilihat. Matikan opsi ini dari menu kecepatan jika gerakan cepat terlihat berbayang atau perangkat kewalahan memutar video resolusi tinggi.
+- **Perhalus gerak lambat** menggunakan optical flow di GPU untuk memperkirakan posisi objek di antara dua frame saat kecepatan di bawah 1×. Pemrosesan berlangsung di perangkat, untuk video biasa, panorama 180° dan 360°, serta sisi Box yang sedang dilihat. Resolusi analisis turun otomatis saat perangkat kewalahan. Gerakan sangat cepat atau objek yang saling menutupi masih bisa menimbulkan distorsi. Matikan opsi ini di menu kecepatan untuk menampilkan frame asli.
 - **Zoom video** dengan Ctrl + gulir atau cubit dua jari pada touchpad. Arahkan kursor ke bagian yang ingin diperbesar. Seret untuk menggeser video biasa atau menoleh dalam mode panorama dan Box. Klik angka persentase di kontrol pemutar untuk kembali ke 100%.
 - **180° dan 360°** memakai proyeksi equirectangular. Pilih 180° untuk setengah panorama atau 360° untuk melihat sekeliling. Klik lagi mode aktif untuk kembali ke tampilan biasa.
 - **Box** membuka ruangan dengan enam sisi. Video utama ada di depan. Klik sisi lain atau pilih arah lalu klik **+** untuk menambah video dari koleksi atau file lokal. Klik sisi yang terisi untuk mengganti, membisukan, atau melepas video tambahan. Tombol putar, jeda dan kecepatan berlaku bersama. Gunakan headphone untuk mendengar arah suara. Saat keluar dari Box, video tambahan ditutup dan file asli tetap utuh.
@@ -67,6 +67,16 @@ Buka **Music → Catalogue**. Pilih playlist di kiri, jelajahi artis, genre, ata
 - Klik **Add** untuk memilih lagu. Tanda centang menunjukkan lagu yang sudah masuk. Klik kanan lagu atau buka **⋯** untuk menambahkan ke antrean atau playlist lain. **Remove from this playlist** hanya menghapus lagu dari daftar tersebut.
 - Buka **Edit details** pada lagu, ikon tag pada video, atau **⋯** di kisi foto untuk mengubah informasi dan sampul. Voyager menyimpan perubahan di profil lokal. File asli tetap utuh, termasuk foto yang gambar pratinjaunya diganti.
 
+## Memperbaiki koleksi musik
+
+Klik kanan lagu lokal atau buka menu **…**.
+
+- **Cari ulang lagu ini** mencari rekaman lain berdasarkan judul dan artis. Kamu juga bisa menempelkan tautan lagu atau memilih file lokal. Tautan Spotify dan Apple Music dipakai sebagai acuan untuk mencari rekaman di sumber lain. Pilih hasil lalu klik **Simpan & dengarkan**. **Simpan keduanya** mempertahankan file lama. **Ganti** memindahkan audio lama ke Recycle Bin dan mengalihkan playlist, favorit serta antrean ke rekaman baru.
+- **Hapus lagu** menampilkan lokasi file sebelum memindahkan audio ke Recycle Bin dan menghapusnya dari playlist, favorit serta antrean. File lirik terpisah tetap ada. Pilih **Hapus dari playlist** jika hanya ingin mengeluarkan lagu dari satu playlist.
+- **Cari detail otomatis** melengkapi sampul, artis, album, genre, dan lirik yang belum ada. Untuk satu folder atau seluruh koleksi, buka **Pengaturan → Pindai folder musik**. Kalau lagu belum memiliki tag, gunakan nama seperti `Artis - Judul.mp3`.
+
+**Pengaturan → Cari detail lagu otomatis** awalnya nonaktif. Saat diaktifkan, Voyager memeriksa lagu yang kamu masukkan sendiri dan file baru yang terdeteksi. Voyager mengirim detail dari tag atau nama file ke iTunes dan LRCLIB. Audio tetap di perangkat. Hasil disimpan di profil Voyager tanpa menulis ulang file asli. Sampul, editan, dan lirik lokal yang sudah ada tetap diutamakan.
+
 ## Unduh musik dan lirik
 
 1. Buka **Music → Download music** melalui ikon unduh di atas. Tempel tautan HTTPS lagu, album, playlist, atau profil publik. Untuk beberapa tautan gunakan satu per baris, maksimal 50 tautan. Klik **Check links**.
@@ -81,6 +91,12 @@ Voyager menyimpan nama artis, album, genre dan sampul yang tersedia ke MP3 baru.
 Opsi **Include lyrics** aktif secara default. Voyager mencocokkan judul, artis, dan durasi dengan hasil [LRCLIB](https://lrclib.net/docs). Voyager mengutamakan Enhanced LRC per kata, kemudian LRC per baris, lalu teks biasa. Hasilnya disimpan dalam berkas .lrc senama di samping MP3. Berkas lirik yang ada dipertahankan. Jika lirik tidak tersedia, MP3 tetap disimpan. Untuk lagu yang sudah ada gunakan **Lyrics → Find lyrics on LRCLIB**. Hasil pencarian manual disimpan di profil Voyager.
 
 Pemeriksaan tautan, pencarian sumber, pengunduhan dan pencarian lirik memerlukan internet. Tautan dan metadata yang diperlukan dikirim ke layanan terkait. Media lokal dan lirik tersimpan dapat diputar tanpa internet. Tautan dapat berhenti berfungsi bila layanan berubah.
+
+## Discord Rich Presence
+
+Aktifkan **Pengaturan → Discord Rich Presence**, buka Discord desktop, dan izinkan berbagi aktivitas di Discord. Profil dapat menampilkan judul lagu, artis, dan progres pemutaran. Status musik dihapus saat lagu dijeda, video diputar, Vault dibuka, atau fitur dimatikan.
+
+Fitur ini mati secara bawaan. Voyager bisa memakai tautan sampul publik dari unduhan baru. Opsi **Cari sampul yang belum tersedia** mengirim judul lagu dan artis ke iTunes untuk mencari sampul publik. Gambar dan berkas lokal tetap di perangkat.
 
 ## Batas versi awal
 

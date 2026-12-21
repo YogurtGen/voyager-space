@@ -1,0 +1,248 @@
+.app .songPop .trashTrack,
+.careBody .careError {
+  color: #ffaaa7;
+}
+.careBody {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  padding-top: 12px;
+}
+.careBody :is(small, p),
+.autoDetails small {
+  display: block;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--dim);
+  font-weight: 450;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.careBody b,
+.careBody label {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.careSong,
+.scanStatus {
+  background: #0003;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  padding: 13px 15px;
+  min-width: 0;
+}
+.careSong {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+.careSong .art {
+  width: 61px;
+  height: 61px;
+  flex: none;
+  border-radius: 9px;
+}
+.careSong b {
+  font-size: 17px;
+}
+.careBody select {
+  width: 100%;
+  min-width: 0;
+}
+.careActions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.careActions small {
+  flex: 1;
+  min-width: 155px;
+  font-size: 12px;
+}
+.careBody .pill {
+  padding: 10px 16px;
+  font-size: 14px;
+}
+.app .careBody .recycleSong {
+  background: #ffafa6;
+  color: #381410;
+}
+.careConfirm,
+.scanStatus {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.scanStatus progress {
+  width: 100%;
+  height: 7px;
+  accent-color: var(--gold);
+}
+.scanFields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.scanFields span {
+  background: #ffffff10;
+  border-radius: 12px;
+  color: var(--gold);
+  padding: 4px 9px;
+  font-size: 12px;
+}
+.careConfirm audio {
+  width: 100%;
+  height: 42px;
+}
+.refindForm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px 12px;
+}
+.refindForm label {
+  margin: 0;
+  min-width: 0;
+}
+.refindForm > :nth-child(n + 3) {
+  grid-column: 1/-1;
+}
+.app .refindForm input:not([type='range']) {
+  background: #0004;
+  color: inherit;
+  border: 1px solid var(--line);
+  margin-bottom: 4px;
+}
+.refindForm .careActions {
+  margin-top: 8px;
+}
+.modalBody:has(> .refindMatches) {
+  display: flex;
+  flex-direction: column;
+}
+.careBody.refindMatches {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 12px;
+  padding-top: 4px;
+}
+.refindMatches > :not(.refindResults) {
+  flex: none;
+}
+.refindMatches .careSong {
+  padding: 10px 12px;
+}
+.refindMatches .careSong .art {
+  width: 48px;
+  height: 48px;
+}
+.refindHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.refindHeading span {
+  color: var(--dim);
+  margin-inline-start: 4px;
+  font-weight: 500;
+}
+.refindHeading button {
+  font-size: 13px;
+  color: var(--gold);
+  padding: 5px 0 5px 8px;
+}
+.refindHeading button:hover {
+  text-decoration: underline;
+}
+.refindMatches .careActions {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.refindResults {
+  min-height: 72px;
+  max-height: min(48vh, 450px);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+.refindResults > div,
+.refindResults label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.refindResults > div {
+  padding: 0 5px 0 12px;
+  border-radius: 11px;
+  border: 1px solid transparent;
+  transition:
+    background-color 140ms,
+    border-color 140ms;
+}
+.refindResults > div + div {
+  margin-top: 3px;
+}
+.refindResults > div:hover {
+  background: #ffffff0e;
+}
+.refindResults > div[data-active='true'] {
+  border-color: color-mix(in srgb, var(--gold) 42%, transparent);
+  background: color-mix(in srgb, var(--gold) 11%, transparent);
+}
+.refindResults label {
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+  padding: 10px 0;
+}
+.refindResults input[type='radio'] {
+  accent-color: var(--gold);
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  margin: 0;
+  flex: none;
+  cursor: pointer;
+}
+.refindResults label span,
+.refindMatches .careSong > div:last-child {
+  min-width: 0;
+  flex: 1;
+}
+.refindResults label b,
+.refindResults label small,
+.refindMatches .careSong :is(b, small) {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.5;
+}
+.refindResults small.refindMismatch {
+  color: #ffca95;
+  font-size: 12px;
+}
+.refindResults .refindTime {
+  font-variant-numeric: tabular-nums;
+}
+.refindResults > div > small {
+  flex: none;
+}
+.autoDetails .row.switch {
+  text-align: left;
+  gap: 20px;
+  border: 0;
+}
+.autoDetails .row.switch i {
+  flex: none;
+}
+.autoDetails {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 16px;
+}
+.autoDetails small {
+  margin-top: 4px;
+  font-size: 12px;
+}

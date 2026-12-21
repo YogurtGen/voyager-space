@@ -61,6 +61,7 @@ import {
   Ellipsis,
   Disc3,
   Trash2,
+  Sparkles,
   Lock,
   Pin,
   Move,
@@ -111,7 +112,14 @@ import { VideoBox } from './video-box.jsx'
 import './vault.css'
 import { createTrail } from './shuffle.cjs'
 import { useUpdates } from './updates.jsx'
+import { useDiscord, DiscordSettings } from './discord.jsx'
 import { Online } from './online.jsx'
+import {
+  localSong,
+  useFindDetails,
+  FindDetails,
+  SongAction,
+} from './song-tools.jsx'
 import { Visual } from './visualizer.jsx'
 import { Listening, useCoverTone } from './listening.jsx'
 import './ui.css'
@@ -582,6 +590,14 @@ function App({ playlistState }) {
               ...x,
               ...extras[x.id],
               ...tags[x.id],
+              ...(x.foundDetails &&
+                Object.fromEntries(
+                  ['artist', 'album', 'genre', 'albumArtist']
+                    .filter(
+                      (k) => x[k] && !tags[x.id]?.[k] && !extras[x.id]?.[k],
+                    )
+                    .map((k) => [k, x[k]]),
+                )),
               ...(tags[x.id]?.customCover
                 ? { cover: tags[x.id].customCover, art: null }
                 : {}),
@@ -592,6 +608,13 @@ function App({ playlistState }) {
   )
   const byid = M(() => new Map(music.map((x) => [x.id, x])), [music])
   const songs = M(() => music.filter((x) => x.type === 'song'), [music])
+  const detailScan = useFindDetails(songs, scanning, setFiles, cfg.autoFind)
+  const [scanTarget, setScanTarget] = S(null)
+  function showScan(song = null) {
+    setScanTarget(song)
+    if (!detailScan.job?.running) detailScan.reset()
+    setModal('findDetails')
+  }
   const collections = M(() => {
     const a = groups(songs, 'album')
     const l = [
@@ -663,6 +686,7 @@ function App({ playlistState }) {
   const current = queue[idx] || fallback
   const x = byid.get(current?.id) || current
   const video = x?.type === 'video'
+  const discordStatus = useDiscord(cfg, m, track, x, modal === 'vault')
   const listening = big && !video
   const albumView = listening && visual === 'album'
   const tone = useCoverTone(
@@ -1105,7 +1129,7 @@ function App({ playlistState }) {
     return () => {
       ok = false
     }
-  }, [x?.id])
+  }, [x?.id, x?.autoLyrics])
   E(() => {
     if (modal === 'lyrics')
       document.querySelector('.lyricActive')?.scrollIntoView({
@@ -1322,6 +1346,84 @@ function App({ playlistState }) {
       remove,
     })
     setModal('songMenu')
+  }
+  function rememberRecording({ next, extra }) {
+    setFiles((old) => [...old.filter((v) => v.id !== next.id), next])
+    if (extra && Object.keys(extra).length)
+      setExtras((old) => ({ ...old, [next.id]: { ...old[next.id], ...extra } }))
+    api.folders().then(setFolder)
+  }
+  async function commitSong(item, version, saved, resumePlayback) {
+    const id = item.id
+    const replacement = saved && (byid.get(saved.next.id) || saved.next)
+    const current = track.current?.id === id
+    const wasPlaying = resumePlayback || !m.current.paused,
+      at = m.current.currentTime
+    if (current) {
+      m.current.pause()
+      m.current.removeAttribute('src')
+      m.current.load()
+    }
+    if (current || comp.some((z) => z.id === id)) clearComp()
+    const result = await api
+      .songTool('trash', {
+        id,
+        version,
+        replacement: replacement?.id,
+        replacementVersion: saved?.version,
+      })
+      .catch(() => null)
+    if (!result?.ok) {
+      if (current) openSource(item, at, wasPlaying)
+      return false
+    }
+    const changeIds = (ids) =>
+      ids.flatMap((v) => (v !== id ? [v] : replacement ? [replacement.id] : []))
+    const changeItems = (items) =>
+      items.flatMap((v) =>
+        v.id !== id ? [v] : replacement ? [replacement] : [],
+      )
+    setFiles((old) => old.filter((v) => v.id !== id))
+    setLists((old) =>
+      old.map((list) =>
+        list.ids.includes(id) ? { ...list, ids: changeIds(list.ids) } : list,
+      ),
+    )
+    setFav((old) => [...new Set(changeIds(old))])
+    setGroup((old) =>
+      old?.items
+        ? {
+            ...old,
+            items: changeItems(old.items),
+            ...(old.ids ? { ids: changeIds(old.ids) } : {}),
+          }
+        : old,
+    )
+    if (queue.some((v) => v.id === id)) {
+      const next = changeItems(queue)
+      const nextIdx = Math.max(
+        0,
+        Math.min(changeItems(queue.slice(0, idx)).length, next.length - 1),
+      )
+      trail.clear()
+      setQ(next)
+      setIdx(nextIdx)
+      if (current && next.length) openSource(next[nextIdx], 0, wasPlaying)
+      else if (current) {
+        track.current = null
+        playEvent.current = null
+        setBig(false)
+        seek(0)
+        setDur(0)
+      }
+    }
+    close()
+    toast(
+      replacement
+        ? t('Recording replaced', 'Rekaman diganti')
+        : t('Song moved to the Recycle Bin', 'Lagu dipindahkan ke Recycle Bin'),
+    )
+    return true
   }
   function changeList(list, changes, move) {
     // Follow edits only if the queue still represents this exact playlist.
@@ -2039,6 +2141,14 @@ function App({ playlistState }) {
                 onClick={() => transition(() => compactSet(!compact))}
               />
             </>
+          )}
+          {page === 'music' && !big && (
+            <Icon
+              icon={Sparkles}
+              active={detailScan.job?.running}
+              label={t('Auto-find details', 'Cari detail otomatis')}
+              onClick={() => showScan()}
+            />
           )}
           {(page === 'music' || transfer || (big && !video)) && (
             <Icon
@@ -3077,6 +3187,32 @@ function App({ playlistState }) {
           </div>
           {outputRow}
           {updates.settings}
+          <DiscordSettings
+            {...{ cfg, pref, t, Toggle, time }}
+            status={discordStatus}
+            song={playing && x?.type === 'song' ? x : null}
+            pos={pos}
+            dur={dur}
+          />
+          <div className="autoDetails">
+            <Toggle on={cfg.autoFind} set={(autoFind) => pref({ autoFind })}>
+              <span>
+                {t('Auto-find song details', 'Cari detail lagu otomatis')}
+                <small>
+                  {t(
+                    'Check existing and new local songs with iTunes and LRCLIB. Only song details from tags or filenames are sent.',
+                    'Periksa lagu lokal lama dan baru lewat iTunes dan LRCLIB. Hanya detail lagu dari tag atau nama file yang dikirim.',
+                  )}
+                </small>
+              </span>
+            </Toggle>
+            <button className="pill" onClick={() => showScan()}>
+              <Sparkles size={16} />
+              {detailScan.job?.running
+                ? detailScan.job.done + ' / ' + detailScan.job.total
+                : t('Scan music folders', 'Pindai folder musik')}
+            </button>
+          </div>
           <div className="row">
             <span>{t('Playlist backups', 'Cadangan playlist')}</span>
             <button
@@ -3510,7 +3646,30 @@ function App({ playlistState }) {
           lists={playlists}
           change={changeList}
           details={() => details(target)}
+          tools={
+            localSong(target)
+              ? (action) =>
+                  action === 'findDetails' ? showScan(target) : setModal(action)
+              : null
+          }
           newList={() => newList(target)}
+        />
+      )}
+      {modal === 'findDetails' && (
+        <FindDetails
+          {...{ t, Modal, close, Art }}
+          scan={detailScan}
+          target={byid.get(scanTarget?.id) || scanTarget}
+        />
+      )}
+      {['trashSong', 'refind'].includes(modal) && target && (
+        <SongAction
+          key={target.id}
+          {...{ t, Modal, close, Art, time, target }}
+          player={m}
+          remove={modal === 'trashSong'}
+          commit={commitSong}
+          remember={rememberRecording}
         />
       )}
       {modal === 'addSongs' && editingList && (

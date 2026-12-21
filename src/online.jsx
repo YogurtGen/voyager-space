@@ -21,7 +21,7 @@ import {
 import './online.css'
 const api = window.voyager
 
-function explain(code, t) {
+export function explain(code, t) {
   switch (code) {
     case 'cancel':
       return t('Canceled', 'Dibatalkan')

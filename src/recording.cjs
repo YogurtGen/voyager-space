@@ -29,8 +29,9 @@ function matchRecording(song, entries) {
 }
 
 let nextRequest = 0
-async function enrich(song, signal) {
-  if (!song.artist || !song.title) return song
+async function enrich(song, signal, inferArtist = false) {
+  if ((!song.artist && !(inferArtist && song.duration)) || !song.title)
+    return song
   const country = song.country || 'US'
   const url = song.appleId
     ? 'lookup?' + new URLSearchParams({ id: song.appleId, country })
@@ -39,7 +40,9 @@ async function enrich(song, signal) {
         entity: 'song',
         country,
         limit: '12',
-        term: song.artist.split(/,| feat\.? /i)[0] + ' ' + song.title,
+        term: [song.artist?.split(/,| feat\.? /i)[0], song.title]
+          .filter(Boolean)
+          .join(' '),
       })
   try {
     // Other downloads may take the next slot while this one is asleep.
@@ -51,10 +54,27 @@ async function enrich(song, signal) {
       signal: AbortSignal.any([signal, AbortSignal.timeout(9000)]),
     })
     if (!res.ok) return song
-    const hit = matchRecording(song, (await res.json()).results)
+    const entries = (await res.json()).results
+    let query = song
+    if (!song.artist && inferArtist) {
+      const artists = new Set(
+        entries
+          .filter(
+            (v) =>
+              v.kind === 'song' &&
+              v.artistName &&
+              title(v.trackName) === title(song.title) &&
+              Math.abs(v.trackTimeMillis / 1000 - song.duration) < 2,
+          )
+          .map((v) => v.artistName),
+      )
+      if (artists.size !== 1) return song
+      query = { ...song, artist: [...artists][0] }
+    }
+    const hit = matchRecording(query, entries)
     if (!hit) return song
     return {
-      ...song,
+      ...query,
       album: song.album || hit.collectionName || '',
       albumArtist:
         song.albumArtist || hit.collectionArtistName || hit.artistName,

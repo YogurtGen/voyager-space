@@ -903,7 +903,7 @@ option {
   transform: translateX(15px);
   background: #151515;
 }
-input:not([type='range'], [type='checkbox']),
+input:not([type='range'], [type='checkbox'], [type='radio']),
 textarea {
   border: 1px solid #ffffff22;
   background: #0d0e12;
